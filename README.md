@@ -58,6 +58,7 @@ A tiny native macOS menu bar app that keeps a MacBook running **with the lid clo
 - 有刘海的 MacBook 上，菜单栏图标太多时会被刘海挡住。按住 ⌘ 把 LidAwake 拖到靠右的位置。
 - 合盖运行时机器会比较热，**开着时不要放进包里**——这正是菜单里那行红字的意思。
 - 状态以菜单栏为准：橙色胶囊 = 开，空心月亮 = 关。
+- **「已添加登录项」通知每次开盖 / 登录都出现？** 那是同一条通知，不是重新添加。第一次勾「登录时打开」时 macOS 发一条「已添加登录项 /“LidAwake”将在你登录时自动打开」。它是**提醒（Alert）样式，不点掉就不会消失**，每次解锁都会重新弹在屏幕右上角。把鼠标移到通知上点 **✕（关闭）**，或在通知中心里清掉，之后就不会再出现，「登录时打开」照常有效。重新构建并替换 App 后，macOS 可能会再发一次，同样关掉即可。
 
 ---
 
@@ -104,6 +105,7 @@ Remove the rule: `sh /Applications/LidAwake.app/Contents/Resources/install-sudoe
 - On MacBooks with a notch, menu bar items can hide behind it when the bar is crowded. ⌘-drag LidAwake further right.
 - A closed MacBook that keeps running gets warm — **don't put it in a bag while ON**.
 - Trust the menu bar: orange pill = ON, outline moon = OFF.
+- **"Login Item Added" shows up every time you open the lid or log in?** It is the same notification, not a new registration. macOS posts "Login Item Added — 'LidAwake' will open automatically when you log in" once, when you first tick Open at Login. It uses the **Alert style, so it stays until you dismiss it**, and macOS shows it again after every unlock. Hover over it and click **✕ (Close)**, or clear it in Notification Center. It won't come back, and Open at Login keeps working. After you rebuild and replace the app, macOS may post it once more; dismiss it the same way.
 
 ---
 

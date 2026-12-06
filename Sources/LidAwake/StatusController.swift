@@ -82,7 +82,10 @@ final class StatusController: NSObject, NSMenuDelegate {
         item.menu = menu
     }
 
-    func menuWillOpen(_ menu: NSMenu) { refresh() }
+    func menuWillOpen(_ menu: NSMenu) {
+        refresh()
+        renderLoginItem()
+    }
 
     // MARK: Refresh (always from pmset)
 
@@ -135,15 +138,20 @@ final class StatusController: NSObject, NSMenuDelegate {
             lastAutoOffLine.isHidden = true
         }
 
+        let installed = Power.sudoersInstalled
+        sudoersLine.set(installed ? L.sudoersInstalled : L.sudoersMissing, color: .secondaryLabelColor, size: 12)
+        copyCommandItem.isHidden = installed
+    }
+
+    // Login-item status is an XPC round trip to the Background Task Management
+    // daemons, so read it only when the menu opens or after toggling — not on the
+    // 3 s timer (that logged ~30k BTM lines a day for nothing).
+    private func renderLoginItem() {
         switch SMAppService.mainApp.status {
         case .enabled: loginItem.title = L.openAtLogin; loginItem.state = .on
         case .requiresApproval: loginItem.title = L.openAtLoginNeedsApproval; loginItem.state = .mixed
         default: loginItem.title = L.openAtLogin; loginItem.state = .off
         }
-
-        let installed = Power.sudoersInstalled
-        sudoersLine.set(installed ? L.sudoersInstalled : L.sudoersMissing, color: .secondaryLabelColor, size: 12)
-        copyCommandItem.isHidden = installed
     }
 
     // MARK: Actions
@@ -186,7 +194,7 @@ final class StatusController: NSObject, NSMenuDelegate {
             a.runModal()
         }
         if svc.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
-        render()
+        renderLoginItem()
     }
 
     @objc private func copyInstallCommand() {
