@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26   # macOS 26 SDK, as used locally; older SDKs reject AppKit main-actor code
     steps:
       - uses: actions/checkout@v4
 
