@@ -99,8 +99,8 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
     //
     // macOS gives no way to stop or delay a lock or a user-requested sleep: apps only hear about
     // them afterwards. So the warning is a notification (with a "Turn Off" button) plus a voice
-    // saying "The laptop will stay awake.", given the moment the screen locks or the display goes
-    // dark — the notification is on the lock screen and still in Notification Center after unlocking.
+    // saying "The laptop will stay awake. ShutAwake is still on.", given the moment the screen locks
+    // or the display goes dark — the notification is on the lock screen and still in Notification Center after unlocking.
 
     private func setUpAwayWarning() {
         let center = UNUserNotificationCenter.current()
@@ -138,11 +138,13 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
 
     @objc private func onStepAway() {
         state = Power.readState()          // fresh, never cached
+        let warn = awayWarning.steppedAway(state: state, enabled: awayWarnEnabled)
+        // Speak before anything else: the lid is already closing, so every millisecond counts.
+        if warn { speaker.speakWarning() } // "The laptop will stay awake. ShutAwake is still on."
         battery = Power.readBattery()
         render()
-        guard awayWarning.steppedAway(state: state, enabled: awayWarnEnabled) else { return }
+        guard warn else { return }
         NSLog("ShutAwake: still ON while stepping away — warning")
-        speaker.speakWarning()             // "The laptop will stay awake." — audible even with the lid already closed
         let c = UNMutableNotificationContent()
         c.title = L.awayTitle
         c.body = L.awayBody(battery)

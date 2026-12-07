@@ -5,8 +5,6 @@ import ShutAwakeCore
 /// Spoken at runtime instead of a bundled clip, so the repo ships no voice recording.
 @MainActor
 final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
-    static let phrase = "The laptop will stay awake."
-
     // Kept alive for the whole app: a synthesizer that is released stops mid-sentence.
     private let synth = AVSpeechSynthesizer()
 
@@ -30,9 +28,9 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
 
     func speakWarning() {
         if synth.isSpeaking { synth.stopSpeaking(at: .immediate) }
-        let u = AVSpeechUtterance(string: Self.phrase)
+        let u = AVSpeechUtterance(string: SpokenWarning.text)
         u.voice = Self.bestVoice()
-        u.rate = AVSpeechUtteranceDefaultSpeechRate
+        u.rate = SpokenWarning.rate
         u.volume = 1.0
         synth.speak(u)
         NSLog("ShutAwake: speaking warning with voice %@", u.voice?.identifier ?? "system default")
