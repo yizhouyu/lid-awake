@@ -1,0 +1,66 @@
+name: Build
+
+# Every push to main and every PR: run the tests and build the universal DMG (kept as a workflow artifact).
+# Pushing a tag like v1.2.0 also publishes the DMG as ShutAwake.dmg on that GitHub Release,
+# so https://github.com/yizhouyu/shut-awake/releases/latest/download/ShutAwake.dmg always works.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write   # only used by the release step, which runs on tags
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Toolchain
+        run: swift --version && sw_vers
+
+      - name: Test
+        run: swift test
+
+      - name: Build universal app and DMG
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then export VERSION="${GITHUB_REF_NAME#v}"; fi
+          sh scripts/build.sh
+          sh scripts/make-dmg.sh
+          lipo -archs build/ShutAwake.app/Contents/MacOS/ShutAwake
+          /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" build/ShutAwake.app/Contents/Info.plist
+
+      - name: Check the DMG
+        run: |
+          MNT=$(mktemp -d)
+          hdiutil attach build/ShutAwake.dmg -nobrowse -readonly -mountpoint "$MNT"
+          ls -la "$MNT"
+          test -L "$MNT/Applications"
+          codesign --verify --strict --deep "$MNT/ShutAwake.app"
+          for A in arm64 x86_64; do
+            lipo "$MNT/ShutAwake.app/Contents/MacOS/ShutAwake" -verify_arch "$A"
+          done
+          # Exercises AppKit without touching any power setting.
+          "$MNT/ShutAwake.app/Contents/MacOS/ShutAwake" --render-preview "$RUNNER_TEMP/preview"
+          hdiutil detach "$MNT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ShutAwake-dmg
+          path: build/ShutAwake.dmg
+          if-no-files-found: error
+
+      - name: Publish to the GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="$GITHUB_REF_NAME"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" build/ShutAwake.dmg --clobber
+          else
+            gh release create "$TAG" build/ShutAwake.dmg --title "ShutAwake ${TAG#v}" --notes-file packaging/release-notes.md --generate-notes
+          fi

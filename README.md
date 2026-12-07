@@ -1,5 +1,10 @@
 # ShutAwake
 
+## [⬇️ Download ShutAwake (DMG)](https://github.com/yizhouyu/shut-awake/releases/latest/download/ShutAwake.dmg)
+## [⬇️ 下载 ShutAwake（DMG）](https://github.com/yizhouyu/shut-awake/releases/latest/download/ShutAwake.dmg)
+
+Free · Apple Silicon & Intel · macOS 13+ · [release notes](https://github.com/yizhouyu/shut-awake/releases/latest) · first open: [see Install](#install) · 首次打开：[看「安装」](#安装)
+
 *Formerly LidAwake. Upgrading? See [Upgrading from LidAwake](#upgrading-from-lidawake) · [从 LidAwake 升级](#从-lidawake-升级).*
 
 A tiny native macOS menu bar app that keeps a MacBook running **with the lid closed** — a Caffeine-style toggle for `pmset -a disablesleep 1` — and always shows the **real** system state.
@@ -25,37 +30,48 @@ A tiny native macOS menu bar app that keeps a MacBook running **with the lid clo
 - **OFF**: just an **outline moon 💤**, no text. Closing the lid sleeps normally.
 - **Can't read state**: ⚠ plus "State?" — it never guesses.
 - It shows the **real system state**: it re-reads the `SleepDisabled` line of `pmset -g` every 3 s, on wake, and whenever the menu opens (no line = OFF). Changes made in Terminal show up right away.
-- Menu: current state, Turn On / Turn Off, power source and battery % (`pmset -g batt`), a **red "On battery — don't put it in a bag" warning while ON on battery**, auto turn-off below 20% (on by default), the lock / screen-off warning (on by default), Open at Login, whether the password-free rule is installed, Quit.
+- Menu: current state, Turn On / Turn Off, power source and battery % (`pmset -g batt`), a **red "On battery — don't put it in a bag" warning while ON on battery**, auto turn-off below 20% (on by default), the lock / screen-off warning (on by default), Open at Login, whether the password-free rule is installed (with **Set up password-free toggle…** / **Remove password-free toggle…**), Quit.
 - **Low-battery safety** (on by default): when ON, on battery and below 20%, it turns itself OFF and posts a notification; the menu remembers "Last auto turn-off: time (battery %)". Unattended, it only uses the password-free rule and **never shows a password prompt**.
 - **"Still ON" warning** (on by default, menu: "Warn me if I lock or the screen turns off while ON"): when the screen locks (⌃⌘Q, Apple menu › Lock Screen, Touch ID / power key) or the display goes dark (closing the lid, Apple menu › Sleep, the sleep key, idle display sleep) **while it is ON**, a voice says **"The laptop will stay awake."** and it posts a notification "ShutAwake is still ON — don't put it in a bag. Turn it off?" with a **Turn Off** button. One warning per lock; a new one replaces the old one. The voice is the part you notice when the lid is already closing; it plays on the lock screen and with the display off, and it works even if notifications are turned off.
 - **Which voice**: the sentence is spoken by macOS at that moment (no recording ships with the app). It uses the best US English voice installed: Premium, then Enhanced, then the standard one (Samantha on a fresh Mac), skipping novelty voices. For a more natural voice, download e.g. **Ava (Premium)** or **Zoe (Premium)** in System Settings › Accessibility › Spoken Content › System Voice › Manage Voices; the app picks it up the next time it speaks, no restart needed. The volume is the Mac's output volume.
 - **Quitting the app does not change the setting** — if it was ON it stays ON, so the menu bar and the system never disagree. Turn it off first if you want it off.
 - Language follows the system (Chinese if your first preferred language is Chinese, otherwise English).
 
-### Install (3 steps)
+### Install
 
-1. **Build and copy to Applications** (Command Line Tools only, no Xcode needed):
-   ```sh
-   git clone https://github.com/yizhouyu/shut-awake.git
-   cd shut-awake
-   sh scripts/build.sh
-   cp -R build/ShutAwake.app /Applications/
-   ```
-2. **Run the one-time install command** (asks for your login password once; toggling never asks again):
-   ```sh
-   sh /Applications/ShutAwake.app/Contents/Resources/install-sudoers.sh
-   ```
-   It installs only `/etc/sudoers.d/shut-awake`, which lets **your user** run exactly these two fixed commands without a password, and nothing else:
-   ```
-   /usr/bin/pmset -a disablesleep 0
-   /usr/bin/pmset -a disablesleep 1
-   ```
-   The rule is syntax-checked with `visudo -cf` before it is installed and the whole configuration with `visudo -c` afterwards; on failure it is removed again. No password is stored.
-3. **Open the app**: `open /Applications/ShutAwake.app` — a moon appears in the menu bar. Tick "Open at Login" in its menu to start it automatically.
+1. **[Download ShutAwake.dmg](https://github.com/yizhouyu/shut-awake/releases/latest/download/ShutAwake.dmg)**, open it and **drag ShutAwake onto Applications**.
+2. **Open ShutAwake** from Applications (or Launchpad / Spotlight). macOS blocks it the first time:
 
-Without step 2 it still works: each toggle shows the standard macOS administrator password dialog (AppleScript `with administrator privileges`). The **automatic low-battery turn-off** needs step 2, because it never prompts while unattended.
+   <img src="docs/gatekeeper-not-opened.png" width="260" alt="“ShutAwake” Not Opened — Apple could not verify “ShutAwake” is free of malware that may harm your Mac or compromise your privacy. [Move to Trash] [Done]">
 
-Remove the rule: `sh /Applications/ShutAwake.app/Contents/Resources/install-sudoers.sh --uninstall`
+   Click **Done** (not Move to Trash). This is expected: ShutAwake is free and open source but isn't notarized by Apple (that needs a paid developer account), so macOS can't vouch for it.
+3. Open **System Settings › Privacy & Security**, scroll down to **Security**, find the line saying ShutAwake was blocked and click **Open Anyway**. Confirm with your password or Touch ID, and click **Open Anyway** once more if macOS asks. The button appears for about an hour after step 2; if it's gone, repeat step 2. You only do this once.
+   - On current macOS (15 Sequoia and later), **right-click › Open no longer gets around the block** — use Privacy & Security.
+   - Terminal alternative: `xattr -dr com.apple.quarantine /Applications/ShutAwake.app`, then open it normally.
+4. A moon appears in the menu bar. Click it and choose **Set up password-free toggle…**. macOS asks for your administrator password **once**; after that, turning it on or off never asks again, and the low-battery auto turn-off works. Tick **Open at Login** too if you want it to start automatically.
+
+**What the password-free setup installs:** only `/etc/sudoers.d/shut-awake`, which lets **your user** run exactly these two fixed commands without a password, and nothing else:
+```
+/usr/bin/pmset -a disablesleep 0
+/usr/bin/pmset -a disablesleep 1
+```
+It is written by root through the standard macOS administrator prompt, syntax-checked with `visudo -cf` before it is put in place, and the whole configuration is checked with `visudo -c` afterwards; on failure it is removed again. No password is stored. **To remove it**, choose **Remove password-free toggle…** in the menu (asks for your password once).
+
+You can skip step 4: then each toggle shows the macOS administrator password dialog, and the **automatic low-battery turn-off** can't work, because it never shows a prompt while unattended.
+
+**Uninstall:** turn it OFF, quit it, choose Remove password-free toggle… first if you set it up, and drag `/Applications/ShutAwake.app` to the Trash.
+
+### Build from source (developers)
+
+Command Line Tools only, no Xcode needed:
+```sh
+git clone https://github.com/yizhouyu/shut-awake.git
+cd shut-awake
+sh scripts/build.sh            # universal build/ShutAwake.app (ARCHS=arm64 for a faster one-arch build)
+cp -R build/ShutAwake.app /Applications/
+open /Applications/ShutAwake.app
+```
+A local build has no quarantine flag, so macOS doesn't block it. The password-free rule can also be installed from Terminal: `sh /Applications/ShutAwake.app/Contents/Resources/install-sudoers.sh` (remove: `… --uninstall`).
 
 ### Upgrading from LidAwake
 
@@ -100,37 +116,46 @@ ShutAwake copies your menu settings from LidAwake on its first launch. Then:
 - **关**：菜单栏只有一个**空心月亮 💤**，没有文字。合盖会正常睡眠。
 - **读不到状态**：显示 ⚠ 加「状态未知」，绝不瞎猜。
 - 显示的是**系统真实状态**：每 3 秒、唤醒时、每次打开菜单时都重新读 `pmset -g` 里的 `SleepDisabled` 行（没有这一行 = 关）。在终端里改了也会立刻反映出来。
-- 菜单里有：当前状态、开启 / 关闭、电源和电量（`pmset -g batt`）、**开着且在用电池时的红字警告「别把它放进包里」**、电量低于 20% 自动关闭（默认开）、锁屏 / 熄屏提醒（默认开）、登录时打开、免密规则是否已安装、退出。
+- 菜单里有：当前状态、开启 / 关闭、电源和电量（`pmset -g batt`）、**开着且在用电池时的红字警告「别把它放进包里」**、电量低于 20% 自动关闭（默认开）、锁屏 / 熄屏提醒（默认开）、登录时打开、免密规则是否已安装（以及「设置免密切换…」/「移除免密切换…」）、退出。
 - **低电量保护**（默认开）：开着、用电池、电量低于 20% 时自动关掉，并发系统通知；菜单里会记下「上次自动关闭：时间（电量）」。无人值守时它只用免密规则，**绝不弹密码框**。
 - **「还开着」提醒**（默认开，菜单：「开着时锁屏或熄屏就提醒我」）：**开着的时候**锁屏（⌃⌘Q、苹果菜单 › 锁定屏幕、Touch ID / 电源键）或屏幕熄灭（合盖、苹果菜单 › 睡眠、睡眠键、闲置熄屏），会有语音说 **"The laptop will stay awake."**，并发一条通知「合盖不睡还开着——别放进包里。要关掉吗？」，带一个**「关闭合盖不睡」**按钮。每次锁屏只提醒一次，新的会替换旧的。合盖那一下能注意到的是这句语音；锁屏和熄屏时都会播，就算关了通知也会播。
 - **用哪个声音**：这句话是 macOS 当场念的（App 里不带录音文件）。它挑本机装好的最好的美式英语声音：先 Premium，再 Enhanced，再标准声音（新 Mac 上是 Samantha），不用搞怪声音。想要更自然的声音，到「系统设置 › 辅助功能 › 朗读内容 › 系统声音 › 管理声音」下载比如 **Ava（Premium）** 或 **Zoe（Premium）**，下次播报就会自动用上，不用重启 App。音量就是 Mac 的输出音量。
 - **退出 App 不会改变设置**——开着就还是开着。这样菜单栏和系统状态永远一致；想关就先点「关闭合盖不睡」再退出。
 - 语言跟随系统（系统首选语言是中文就显示中文，否则英文）。
 
-### 安装（3 步）
+### 安装
 
-1. **构建并拷到「应用程序」**（只需要 Command Line Tools，不需要 Xcode）：
-   ```sh
-   git clone https://github.com/yizhouyu/shut-awake.git
-   cd shut-awake
-   sh scripts/build.sh
-   cp -R build/ShutAwake.app /Applications/
-   ```
-2. **运行一次性安装命令**（会要一次登录密码，之后切换都不用再输）：
-   ```sh
-   sh /Applications/ShutAwake.app/Contents/Resources/install-sudoers.sh
-   ```
-   它只安装 `/etc/sudoers.d/shut-awake`，只允许**你这个用户**免密执行下面两条**完全固定**的命令，别的都不行：
-   ```
-   /usr/bin/pmset -a disablesleep 0
-   /usr/bin/pmset -a disablesleep 1
-   ```
-   安装前用 `visudo -cf` 检查语法，装好后再 `visudo -c` 检查整体配置，失败就自动删掉回滚。不保存任何密码。
-3. **打开 App**：`open /Applications/ShutAwake.app`，菜单栏出现月亮图标。想开机自启就在菜单里勾「登录时打开」。
+1. **[下载 ShutAwake.dmg](https://github.com/yizhouyu/shut-awake/releases/latest/download/ShutAwake.dmg)**，打开它，把 **ShutAwake 拖到「应用程序」**上。
+2. 从「应用程序」（或启动台 / 聚焦搜索）**打开 ShutAwake**。第一次 macOS 会拦下来，弹出上面英文部分那张图里的提示（Apple 无法验证“ShutAwake”不含恶意软件……）。
 
-不装第 2 步也能用：每次切换时会弹 macOS 自带的管理员密码框（AppleScript `with administrator privileges`）。但**自动低电量关闭**需要第 2 步（无人值守时不会弹框）。
+   点 **「完成」**（别点「移到废纸篓」）。这是正常的：ShutAwake 免费开源，但没有经过 Apple 公证（那需要付费开发者账号），所以 macOS 没法替它担保。
+3. 打开 **「系统设置 › 隐私与安全性」**，往下拉到 **「安全性」**，找到说 ShutAwake 已被阻止的那一行，点 **「仍要打开」**。用密码或触控 ID 确认，如果再弹一次就再点「仍要打开」。这个按钮在第 2 步之后大约一小时内才有；不见了就再做一次第 2 步。只需要做一次。
+   - 在新版 macOS（15 Sequoia 及以后）上，**右键 › 打开 已经绕不过去了**，要走「隐私与安全性」。
+   - 也可以用终端：`xattr -dr com.apple.quarantine /Applications/ShutAwake.app`，然后正常打开。
+4. 菜单栏出现一个月亮。点它，选 **「设置免密切换…」**。macOS 会要**一次**管理员密码；之后开 / 关都不会再要密码，低电量自动关闭也能用了。想开机自启就再勾「登录时打开」。
 
-卸载免密规则：`sh /Applications/ShutAwake.app/Contents/Resources/install-sudoers.sh --uninstall`
+**免密设置装了什么：** 只有 `/etc/sudoers.d/shut-awake`，只允许**你这个用户**免密执行下面两条**完全固定**的命令，别的都不行：
+```
+/usr/bin/pmset -a disablesleep 0
+/usr/bin/pmset -a disablesleep 1
+```
+它通过 macOS 标准的管理员密码框以 root 身份写入，放进去之前用 `visudo -cf` 检查语法，放好后再用 `visudo -c` 检查整体配置，失败就自动删掉回滚。不保存任何密码。**想移除**，在菜单里点 **「移除免密切换…」**（要输一次密码）。
+
+第 4 步也可以不做：那样每次切换都会弹 macOS 管理员密码框，而且**低电量自动关闭**用不了（无人值守时它不会弹框）。
+
+**卸载：** 先关掉合盖不睡并退出；设置过免密的话先点「移除免密切换…」；然后把 `/Applications/ShutAwake.app` 拖到废纸篓。
+
+### 从源码构建（开发者）
+
+只需要 Command Line Tools，不需要 Xcode：
+```sh
+git clone https://github.com/yizhouyu/shut-awake.git
+cd shut-awake
+sh scripts/build.sh            # 通用版 build/ShutAwake.app（ARCHS=arm64 只编一个架构，更快）
+cp -R build/ShutAwake.app /Applications/
+open /Applications/ShutAwake.app
+```
+自己编译的没有隔离标记（quarantine），macOS 不会拦。免密规则也可以在终端装：`sh /Applications/ShutAwake.app/Contents/Resources/install-sudoers.sh`（移除：`… --uninstall`）。
 
 ### 从 LidAwake 升级
 
@@ -170,13 +195,19 @@ ShutAwake 第一次启动时会把 LidAwake 的菜单设置搬过来。之后：
 ## Development
 
 ```sh
-sh scripts/build.sh   # -> build/ShutAwake.app (ad-hoc signed)
-sh scripts/test.sh    # unit tests: pmset parsing (ON / OFF / missing line / garbage), low-battery rule, lock-warning rule, voice choice
+sh scripts/build.sh     # -> build/ShutAwake.app (universal arm64 + x86_64, ad-hoc signed)
+sh scripts/make-dmg.sh  # -> build/ShutAwake.dmg (the app + an Applications shortcut + a first-open note)
+sh scripts/test.sh      # unit tests: pmset parsing, low-battery rule, lock-warning rule, voice choice, sudoers rule/script
 ```
+
+Releases: push a tag like `v1.2.0` and `.github/workflows/build.yml` builds the DMG on a macOS runner (version taken from the tag) and attaches it to the GitHub Release as `ShutAwake.dmg`, so the download link above always points at the newest one. Every PR and push to `main` runs the same tests and build and keeps the DMG as a workflow artifact. Release notes start from `packaging/release-notes.md`.
+
+The DMG is only ad-hoc signed (`codesign -s -`), not Developer ID signed or notarized, which is why macOS blocks the first open. A universal build uses two `swift build --triple …` runs joined with `lipo`, because `swift build --arch arm64 --arch x86_64` needs Xcode.
 
 - `Sources/ShutAwakeCore` — pure parsing of `pmset -g` / `pmset -g batt`, the low-battery rule and the once-per-lock warning rule (unit-tested, no AppKit).
 - `Sources/ShutAwake` — the AppKit menu bar app.
-- `scripts/install-sudoers.sh` — the one-time sudoers setup (also bundled into the app's `Resources`).
+- `Sources/ShutAwakeCore/Sudoers.swift` — the sudoers rule and the root script the menu's **Set up password-free toggle…** runs through `do shell script … with administrator privileges` (unit-tested, including a `visudo -cf` check of the rule).
+- `scripts/install-sudoers.sh` — the same setup from Terminal (also bundled into the app's `Resources`).
 - `scripts/upgrade-from-lidawake.sh` — moves an existing LidAwake install over to ShutAwake (see above).
 
 The lock warning listens for the `com.apple.screenIsLocked` / `screenIsUnlocked` distributed notifications and `NSWorkspace` `screensDidSleep` / `screensDidWake` / session switches. To try it without locking: `pmset displaysleepnow` (with a screen-lock delay set, this only turns the display off; move the mouse to wake it).

@@ -5,10 +5,6 @@ import ShutAwakeCore
 enum Power {
     static let pmset = "/usr/bin/pmset"
     static let sudo = "/usr/bin/sudo"
-    static let sudoersFile = "/etc/sudoers.d/shut-awake"
-    /// The same rule as installed by the app's old name, LidAwake. It grants exactly the same two
-    /// commands, so it keeps working after the rename; install-sudoers.sh replaces it when re-run.
-    static let legacySudoersFile = "/etc/sudoers.d/lid-awake"
 
     struct RunResult {
         var status: Int32
@@ -47,9 +43,10 @@ enum Power {
     }
 
     /// Whether the one-time sudoers drop-in exists (under the current or the old name).
-    /// Only a file-existence check — never runs sudo.
+    /// Only a file-existence check — never runs sudo. The old-name file (LidAwake) grants exactly
+    /// the same two commands, so it counts too.
     static var sudoersInstalled: Bool {
-        [sudoersFile, legacySudoersFile].contains { FileManager.default.fileExists(atPath: $0) }
+        [Sudoers.file, Sudoers.legacyFile].contains { FileManager.default.fileExists(atPath: $0) }
     }
 
     enum SetError: Error {
@@ -66,9 +63,34 @@ enum Power {
     /// The command is a fixed literal — nothing user-controlled is interpolated.
     @MainActor
     static func setWithAdminPrompt(_ on: Bool) throws(SetError) {
-        let cmd = "\(pmset) -a disablesleep \(on ? "1" : "0")"
-        let prompt = L.adminPrompt(on: on).replacingOccurrences(of: "\"", with: "'")
-        let source = "do shell script \"\(cmd)\" with prompt \"\(prompt)\" with administrator privileges"
+        try runWithAdminPrompt("\(pmset) -a disablesleep \(on ? "1" : "0")", prompt: L.adminPrompt(on: on))
+    }
+
+    /// Installs the password-free rule through the admin password dialog (asks once).
+    @MainActor
+    static func installSudoersWithAdminPrompt() throws(SetError) {
+        guard let script = Sudoers.installScript(user: NSUserName()) else {
+            throw .failed(L.unsafeUserName(NSUserName()))
+        }
+        try runWithAdminPrompt(script, prompt: L.setupPrompt)
+    }
+
+    /// Removes the password-free rule through the admin password dialog.
+    @MainActor
+    static func removeSudoersWithAdminPrompt() throws(SetError) {
+        try runWithAdminPrompt(Sudoers.uninstallScript, prompt: L.removePrompt)
+    }
+
+    /// Whether `sudo -n` now accepts the pmset command (lists the rule; does NOT run pmset).
+    static var sudoersWorks: Bool {
+        run(sudo, ["-n", "-l", pmset, "-a", "disablesleep", "1"]).status == 0
+    }
+
+    /// Runs a fixed /bin/sh script as root via AppleScript `do shell script … with administrator privileges`,
+    /// which shows the standard macOS administrator dialog.
+    @MainActor
+    private static func runWithAdminPrompt(_ shell: String, prompt: String) throws(SetError) {
+        let source = "do shell script \(Sudoers.appleScriptString(shell)) with prompt \(Sudoers.appleScriptString(prompt)) with administrator privileges"
         var errorInfo: NSDictionary?
         guard let script = NSAppleScript(source: source) else { throw .failed("NSAppleScript init failed") }
         script.executeAndReturnError(&errorInfo)
@@ -76,9 +98,5 @@ enum Power {
             if (errorInfo[NSAppleScript.errorNumber] as? Int) == -128 { throw .cancelled }
             throw .failed((errorInfo[NSAppleScript.errorMessage] as? String) ?? "\(errorInfo)")
         }
-    }
-
-    static func installCommand(appPath: String) -> String {
-        "sh '\(appPath)/Contents/Resources/install-sudoers.sh'"
     }
 }

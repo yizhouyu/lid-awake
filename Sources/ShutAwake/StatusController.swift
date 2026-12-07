@@ -17,7 +17,8 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
     private let lastAutoOffLine = InfoLine()
     private let loginItem = NSMenuItem()
     private let sudoersLine = InfoLine()
-    private let copyCommandItem = NSMenuItem()
+    private let setupSudoersItem = NSMenuItem()
+    private let removeSudoersItem = NSMenuItem()
 
     private var state: SleepState = .unknown
     private var battery = BatteryInfo(source: .unknown, percent: nil, status: nil)
@@ -203,9 +204,12 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
         awayWarnItem.title = L.warnOnAway
         loginItem.target = self
         loginItem.action = #selector(toggleLogin)
-        copyCommandItem.title = L.copyInstallCommand
-        copyCommandItem.target = self
-        copyCommandItem.action = #selector(copyInstallCommand)
+        setupSudoersItem.title = L.setupSudoers
+        setupSudoersItem.target = self
+        setupSudoersItem.action = #selector(setUpSudoers)
+        removeSudoersItem.title = L.removeSudoers
+        removeSudoersItem.target = self
+        removeSudoersItem.action = #selector(removeSudoers)
 
         let quitNote = InfoLine()
         quitNote.set(L.quitNote, color: .secondaryLabelColor, size: 12)
@@ -213,7 +217,7 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
 
         for i in [stateLine, toggleItem, .separator(),
                   powerLine, warningLine, autoOffItem, lastAutoOffLine, awayWarnItem, .separator(),
-                  loginItem, sudoersLine, copyCommandItem, .separator(),
+                  loginItem, sudoersLine, setupSudoersItem, removeSudoersItem, .separator(),
                   quitNote, quit] {
             menu.addItem(i)
         }
@@ -280,7 +284,8 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
 
         let installed = Power.sudoersInstalled
         sudoersLine.set(installed ? L.sudoersInstalled : L.sudoersMissing, color: .secondaryLabelColor, size: 12)
-        copyCommandItem.isHidden = installed
+        setupSudoersItem.isHidden = installed
+        removeSudoersItem.isHidden = !installed
     }
 
     // Login-item status is an XPC round trip to the Background Task Management
@@ -348,10 +353,40 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
         renderLoginItem()
     }
 
-    @objc private func copyInstallCommand() {
-        let pb = NSPasteboard.general
-        pb.clearContents()
-        pb.setString(Power.installCommand(appPath: Bundle.main.bundlePath), forType: .string)
+    /// One admin password prompt, then toggling (and the low-battery auto turn-off) never asks again.
+    @objc private func setUpSudoers() {
+        do {
+            try Power.installSudoersWithAdminPrompt()
+        } catch .cancelled {
+            return
+        } catch {
+            guard case .failed(let detail) = error else { return }
+            alert(L.setupFailedTitle, detail)
+            render()
+            return
+        }
+        render()
+        alert(L.setupDoneTitle, Power.sudoersWorks ? L.setupDoneBody : L.setupUnverifiedBody)
+    }
+
+    @objc private func removeSudoers() {
+        do {
+            try Power.removeSudoersWithAdminPrompt()
+        } catch .cancelled {
+            return
+        } catch {
+            guard case .failed(let detail) = error else { return }
+            alert(L.removeFailedTitle, detail)
+        }
+        render()
+    }
+
+    private func alert(_ title: String, _ body: String) {
+        NSApp.activate(ignoringOtherApps: true)   // a menu bar app's alert would otherwise open behind other windows
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = body
+        a.runModal()
     }
 
     // MARK: Low-battery safety

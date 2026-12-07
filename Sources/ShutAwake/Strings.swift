@@ -74,7 +74,30 @@ enum L {
 
     static var sudoersInstalled: String { t("免密切换：已安装", "Password-free toggle: installed") }
     static var sudoersMissing: String { t("免密切换：未安装（切换时会要密码）", "Password-free toggle: not installed (asks for password)") }
-    static var copyInstallCommand: String { t("复制一次性安装命令", "Copy one-time install command") }
+    static var setupSudoers: String { t("设置免密切换…", "Set up password-free toggle…") }
+    static var removeSudoers: String { t("移除免密切换…", "Remove password-free toggle…") }
+    static var setupPrompt: String {
+        t("ShutAwake 要安装免密规则（/etc/sudoers.d/shut-awake），只允许你免密运行 pmset -a disablesleep 0 和 1。只问这一次。",
+          "ShutAwake wants to install a password-free rule (/etc/sudoers.d/shut-awake) that lets you run only pmset -a disablesleep 0 and 1 without a password. It asks once.")
+    }
+    static var removePrompt: String {
+        t("ShutAwake 要移除免密规则（/etc/sudoers.d/shut-awake）。之后每次切换都会要密码。",
+          "ShutAwake wants to remove its password-free rule (/etc/sudoers.d/shut-awake). Toggling will ask for your password again.")
+    }
+    static var setupDoneTitle: String { t("免密切换已设置好", "Password-free toggle is set up") }
+    static var setupDoneBody: String {
+        t("以后开 / 关都不会再要密码，电量低时也能自动关闭。\n\n规则只允许 /usr/bin/pmset -a disablesleep 0 和 1。想移除就在菜单里点「移除免密切换…」。",
+          "Turning it on or off won't ask for a password any more, and the low-battery auto turn-off works.\n\nThe rule allows only /usr/bin/pmset -a disablesleep 0 and 1. To remove it, choose \"Remove password-free toggle…\" in the menu.")
+    }
+    static var setupUnverifiedBody: String {
+        t("规则文件装好了，但 sudo -n 还不接受它，所以切换时仍会要密码。",
+          "The rule file is installed, but sudo -n does not accept it yet, so toggling will still ask for a password.")
+    }
+    static var setupFailedTitle: String { t("没能设置免密切换", "Could not set up the password-free toggle") }
+    static var removeFailedTitle: String { t("没能移除免密切换", "Could not remove the password-free toggle") }
+    static func unsafeUserName(_ name: String) -> String {
+        t("用户名「\(name)」含有不常见的字符，不写进 sudoers。", "The user name '\(name)' has unusual characters, so it is not written into sudoers.")
+    }
 
     static var quitNote: String { t("退出 App 不会改变当前设置", "Quitting does not change the setting") }
     static var quit: String { t("退出 ShutAwake", "Quit ShutAwake") }
@@ -92,5 +115,5 @@ enum L {
     static func notifAutoOffTitle(_ p: Int) -> String { t("电量 \(p)%：已自动关闭合盖不睡", "Battery \(p)%: ShutAwake turned OFF") }
     static var notifAutoOffBody: String { t("合上盖子会正常睡眠了。插上电源后可以再开。", "Closing the lid sleeps normally again. Turn it back on after plugging in.") }
     static func notifAutoOffFailedTitle(_ p: Int) -> String { t("电量 \(p)%：没能自动关闭合盖不睡", "Battery \(p)%: could not turn ShutAwake OFF") }
-    static var notifAutoOffFailedBody: String { t("未安装免密规则，无人值守时不会弹密码框。请插上电源或手动关闭。", "The password-free rule is not installed and no password prompt is shown unattended. Plug in or turn it off manually.") }
+    static var notifAutoOffFailedBody: String { t("未安装免密规则，无人值守时不会弹密码框。请插上电源或手动关闭；在菜单里点「设置免密切换…」后就能自动关闭。", "The password-free rule is not installed and no password prompt is shown unattended. Plug in or turn it off manually; choose \"Set up password-free toggle…\" in the menu so this works next time.") }
 }

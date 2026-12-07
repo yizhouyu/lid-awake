@@ -6,6 +6,8 @@
 #     /usr/bin/pmset -a disablesleep 0
 #     /usr/bin/pmset -a disablesleep 1
 # It asks for your password once (sudo). No password is stored anywhere.
+# The app's menu item "Set up password-free toggle…" installs the same rule without Terminal
+# (Sources/ShutAwakeCore/Sudoers.swift; a unit test keeps the two rule lines identical).
 #
 #   sh install-sudoers.sh               install
 #   sh install-sudoers.sh --uninstall   remove the rule again
