@@ -1,5 +1,5 @@
 import Testing
-@testable import LidAwakeCore
+@testable import ShutAwakeCore
 
 // Real `pmset -g` output captured on macOS 26 (OFF: the SleepDisabled line is absent).
 private let pmsetOffMissingLine = """

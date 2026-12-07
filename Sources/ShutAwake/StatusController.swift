@@ -1,5 +1,5 @@
 import AppKit
-import LidAwakeCore
+import ShutAwakeCore
 import ServiceManagement
 import UserNotifications
 
@@ -52,6 +52,7 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
 
     override init() {
         super.init()
+        let upgraded = migrateLegacyDefaults()
         buildMenu()
         refresh()
         // Re-read the real setting every 3 s, on wake, and whenever the menu opens.
@@ -66,9 +67,32 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
             ws.addObserver(self, selector: #selector(onWake), name: name, object: nil)
         }
         setUpAwayWarning()
+        // macOS treats the renamed app as new for notifications: ask once now, while the owner is
+        // installing the update, instead of waiting for the next time they turn it ON.
+        if upgraded && awayWarnEnabled { requestNotificationPermissionOnce() }
     }
 
     @objc private func onWake() { refresh() }
+
+    // MARK: Upgrade from LidAwake (the app's old name)
+
+    nonisolated static let legacyBundleID = "io.github.yizhouyu.lid-awake"
+    private let migratedKey = "migratedFromLidAwake"
+
+    /// Copies the menu settings saved under the old bundle id, once. The ON/OFF state itself lives in
+    /// pmset, so it carries over by itself. "notificationsRequested" is not copied: notification
+    /// permission is per app, so the renamed app has to ask again. Returns true on that first launch.
+    private func migrateLegacyDefaults() -> Bool {
+        guard !defaults.bool(forKey: migratedKey),
+              let old = UserDefaults(suiteName: Self.legacyBundleID),
+              let saved = old.persistentDomain(forName: Self.legacyBundleID), !saved.isEmpty else { return false }
+        for key in [autoOffKey, lastAutoOffKey, awayWarnKey] where defaults.object(forKey: key) == nil {
+            if let v = saved[key] { defaults.set(v, forKey: key) }
+        }
+        defaults.set(true, forKey: migratedKey)
+        NSLog("ShutAwake: copied settings from LidAwake")
+        return true
+    }
 
     // MARK: "Still ON" warning on lock / display sleep
     //
@@ -116,7 +140,7 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
         battery = Power.readBattery()
         render()
         guard awayWarning.steppedAway(state: state, enabled: awayWarnEnabled) else { return }
-        NSLog("LidAwake: still ON while stepping away — warning")
+        NSLog("ShutAwake: still ON while stepping away — warning")
         speaker.speakWarning()             // "The laptop will stay awake." — audible even with the lid already closed
         let c = UNMutableNotificationContent()
         c.title = L.awayTitle

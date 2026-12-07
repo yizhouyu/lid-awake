@@ -1,5 +1,5 @@
 import Testing
-@testable import LidAwakeCore
+@testable import ShutAwakeCore
 
 private func v(_ name: String, _ lang: String = "en-US", q: Int = 1, novelty: Bool = false, eloquence: Bool = false) -> VoiceInfo {
     let id = eloquence ? "com.apple.eloquence.\(lang).\(name)" : "com.apple.voice.\(lang).\(name)"

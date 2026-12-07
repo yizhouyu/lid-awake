@@ -1,5 +1,5 @@
 import AVFoundation
-import LidAwakeCore
+import ShutAwakeCore
 
 /// Speaks the "still ON" warning with the best English voice installed on this Mac.
 /// Spoken at runtime instead of a bundled clip, so the repo ships no voice recording.
@@ -35,11 +35,11 @@ final class Speaker: NSObject, AVSpeechSynthesizerDelegate {
         u.rate = AVSpeechUtteranceDefaultSpeechRate
         u.volume = 1.0
         synth.speak(u)
-        NSLog("LidAwake: speaking warning with voice %@", u.voice?.identifier ?? "system default")
+        NSLog("ShutAwake: speaking warning with voice %@", u.voice?.identifier ?? "system default")
     }
 
-    // Logged so `log show --predicate 'process == "LidAwake"'` shows the warning was actually spoken.
+    // Logged so `log show --predicate 'process == "ShutAwake"'` shows the warning was actually spoken.
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) {
-        NSLog("LidAwake: warning spoken")
+        NSLog("ShutAwake: warning spoken")
     }
 }

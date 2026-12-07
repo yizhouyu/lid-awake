@@ -1,5 +1,5 @@
 import AppKit
-import LidAwakeCore
+import ShutAwakeCore
 
 /// Menu bar looks.
 ///  ON  — a solid dark-orange pill with a white sun and the text "合盖不睡 开" / "Lid awake ON".
@@ -56,7 +56,7 @@ enum Icons {
     }
 
     /// Writes PNG previews of the menu bar item on a light and a dark menu bar strip.
-    /// Used for the README screenshots: `LidAwake --render-preview <dir>`.
+    /// Used for the README screenshots: `ShutAwake --render-preview <dir>`.
     @MainActor
     static func renderPreviews(to dir: URL) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

@@ -1,5 +1,5 @@
 import Foundation
-import LidAwakeCore
+import ShutAwakeCore
 
 /// UI text. Follows the system language: Chinese if the first preferred language is zh, else English.
 enum L {
@@ -77,11 +77,11 @@ enum L {
     static var copyInstallCommand: String { t("复制一次性安装命令", "Copy one-time install command") }
 
     static var quitNote: String { t("退出 App 不会改变当前设置", "Quitting does not change the setting") }
-    static var quit: String { t("退出 LidAwake", "Quit LidAwake") }
+    static var quit: String { t("退出 ShutAwake", "Quit ShutAwake") }
 
     static func adminPrompt(on: Bool) -> String {
-        on ? t("LidAwake 要开启「合盖不睡」（pmset -a disablesleep 1）。", "LidAwake wants to turn lid-awake ON (pmset -a disablesleep 1).")
-           : t("LidAwake 要关闭「合盖不睡」（pmset -a disablesleep 0）。", "LidAwake wants to turn lid-awake OFF (pmset -a disablesleep 0).")
+        on ? t("ShutAwake 要开启「合盖不睡」（pmset -a disablesleep 1）。", "ShutAwake wants to turn lid awake ON (pmset -a disablesleep 1).")
+           : t("ShutAwake 要关闭「合盖不睡」（pmset -a disablesleep 0）。", "ShutAwake wants to turn lid awake OFF (pmset -a disablesleep 0).")
     }
 
     static var toggleFailedTitle: String { t("没能切换", "Could not change the setting") }

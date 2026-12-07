@@ -1,11 +1,14 @@
 import Foundation
-import LidAwakeCore
+import ShutAwakeCore
 
 /// Reads and changes the real system setting. Never caches: every read runs pmset.
 enum Power {
     static let pmset = "/usr/bin/pmset"
     static let sudo = "/usr/bin/sudo"
-    static let sudoersFile = "/etc/sudoers.d/lid-awake"
+    static let sudoersFile = "/etc/sudoers.d/shut-awake"
+    /// The same rule as installed by the app's old name, LidAwake. It grants exactly the same two
+    /// commands, so it keeps working after the rename; install-sudoers.sh replaces it when re-run.
+    static let legacySudoersFile = "/etc/sudoers.d/lid-awake"
 
     struct RunResult {
         var status: Int32
@@ -43,8 +46,11 @@ enum Power {
         PmsetParser.battery(fromPmsetBatt: run(pmset, ["-g", "batt"]).stdout)
     }
 
-    /// Whether the one-time sudoers drop-in exists. Only a file-existence check — never runs sudo.
-    static var sudoersInstalled: Bool { FileManager.default.fileExists(atPath: sudoersFile) }
+    /// Whether the one-time sudoers drop-in exists (under the current or the old name).
+    /// Only a file-existence check — never runs sudo.
+    static var sudoersInstalled: Bool {
+        [sudoersFile, legacySudoersFile].contains { FileManager.default.fileExists(atPath: $0) }
+    }
 
     enum SetError: Error {
         case cancelled
