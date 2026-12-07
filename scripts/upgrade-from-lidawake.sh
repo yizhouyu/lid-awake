@@ -35,9 +35,9 @@ quit_app() {   # $1 = process name; waits up to 5 s
 }
 
 if [ "$(pmset -g | awk '$1 == "SleepDisabled" { print $2 }')" = 1 ]; then
-  echo "Lid awake is ON now. The upgrade keeps it ON."
+  echo "ShutAwake (disablesleep) is ON now. The upgrade keeps it ON."
 else
-  echo "Lid awake is OFF now. The upgrade keeps it OFF."
+  echo "ShutAwake (disablesleep) is OFF now. The upgrade keeps it OFF."
 fi
 
 login_was=notRegistered
@@ -68,6 +68,9 @@ if [ -d "$OLD" ]; then
   trap - EXIT INT TERM
   rm -rf "$TMPD"
   echo "Removed $OLD."
+elif [ -x "$NEW/Contents/MacOS/ShutAwake" ]; then
+  # Re-run, or ShutAwake is already installed: keep its own Open at Login setting.
+  login_was=$("$NEW/Contents/MacOS/ShutAwake" --login-item status 2>/dev/null) || login_was=unknown
 fi
 
 quit_app ShutAwake

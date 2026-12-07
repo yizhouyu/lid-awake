@@ -8,12 +8,12 @@ A tiny native macOS menu bar app that keeps a MacBook running **with the lid clo
 
 [English](#english) · [中文说明](#中文说明)
 
-| Menu bar: OFF / ON, light & dark | Menu (OFF) |
+| Menu bar: OFF / ON, light & dark | Menu (ON) |
 |---|---|
-| ![menu bar item](docs/menubar-on-off-en.png) | ![menu](docs/menu-off-en.png) |
-| ![菜单栏图标](docs/menubar-on-off-zh.png) | ![菜单](docs/menu-off-zh.png) |
+| ![menu bar item](docs/menubar-on-off-en.png) | ![menu](docs/menu-on-en.png) |
+| ![菜单栏图标](docs/menubar-on-off-zh.png) | ![菜单](docs/menu-on-zh.png) |
 
-<sub>The menu is a capture of the running app (taken before the rename, so it still says LidAwake). The menu bar strips are drawn by the app's own icon code (`ShutAwake --render-preview <dir>`); the clock is a placeholder.</sub>
+<sub>The menu is a capture of the running app. The menu bar strips are drawn by the app's own icon code (`ShutAwake --render-preview <dir>`); the clock is a placeholder.</sub>
 
 ---
 
@@ -21,13 +21,13 @@ A tiny native macOS menu bar app that keeps a MacBook running **with the lid clo
 
 ### What it does
 
-- **ON**: a **solid orange pill** "☀ Lid awake ON" in the menu bar. The Mac keeps running with the lid closed.
+- **ON**: a **solid orange pill** "☀ ShutAwake ON" in the menu bar. The Mac keeps running with the lid closed.
 - **OFF**: just an **outline moon 💤**, no text. Closing the lid sleeps normally.
 - **Can't read state**: ⚠ plus "State?" — it never guesses.
 - It shows the **real system state**: it re-reads the `SleepDisabled` line of `pmset -g` every 3 s, on wake, and whenever the menu opens (no line = OFF). Changes made in Terminal show up right away.
 - Menu: current state, Turn On / Turn Off, power source and battery % (`pmset -g batt`), a **red "On battery — don't put it in a bag" warning while ON on battery**, auto turn-off below 20% (on by default), the lock / screen-off warning (on by default), Open at Login, whether the password-free rule is installed, Quit.
 - **Low-battery safety** (on by default): when ON, on battery and below 20%, it turns itself OFF and posts a notification; the menu remembers "Last auto turn-off: time (battery %)". Unattended, it only uses the password-free rule and **never shows a password prompt**.
-- **"Still ON" warning** (on by default, menu: "Warn me if I lock or the screen turns off while ON"): when the screen locks (⌃⌘Q, Apple menu › Lock Screen, Touch ID / power key) or the display goes dark (closing the lid, Apple menu › Sleep, the sleep key, idle display sleep) **while it is ON**, a voice says **"The laptop will stay awake."** and it posts a notification "Lid awake is still ON — don't put it in a bag. Turn it off?" with a **Turn Off** button. One warning per lock; a new one replaces the old one. The voice is the part you notice when the lid is already closing; it plays on the lock screen and with the display off, and it works even if notifications are turned off.
+- **"Still ON" warning** (on by default, menu: "Warn me if I lock or the screen turns off while ON"): when the screen locks (⌃⌘Q, Apple menu › Lock Screen, Touch ID / power key) or the display goes dark (closing the lid, Apple menu › Sleep, the sleep key, idle display sleep) **while it is ON**, a voice says **"The laptop will stay awake."** and it posts a notification "ShutAwake is still ON — don't put it in a bag. Turn it off?" with a **Turn Off** button. One warning per lock; a new one replaces the old one. The voice is the part you notice when the lid is already closing; it plays on the lock screen and with the display off, and it works even if notifications are turned off.
 - **Which voice**: the sentence is spoken by macOS at that moment (no recording ships with the app). It uses the best US English voice installed: Premium, then Enhanced, then the standard one (Samantha on a fresh Mac), skipping novelty voices. For a more natural voice, download e.g. **Ava (Premium)** or **Zoe (Premium)** in System Settings › Accessibility › Spoken Content › System Voice › Manage Voices; the app picks it up the next time it speaks, no restart needed. The volume is the Mac's output volume.
 - **Quitting the app does not change the setting** — if it was ON it stays ON, so the menu bar and the system never disagree. Turn it off first if you want it off.
 - Language follows the system (Chinese if your first preferred language is Chinese, otherwise English).
