@@ -433,8 +433,16 @@ final class InfoLine: NSMenuItem {
     private var label: NSTextField!
     private var host: NSView!
 
+    // NSMenuItem's init isn't main-actor isolated, so neither is this one: the label view is built
+    // on the first set(_:), which is (the menu is only touched on the main thread).
     init() {
         super.init(title: "", action: nil, keyEquivalent: "")
+    }
+
+    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    private func buildIfNeeded() {
+        guard label == nil else { return }
         label = NSTextField(labelWithString: "")
         host = NSView()
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -448,9 +456,8 @@ final class InfoLine: NSMenuItem {
         view = host
     }
 
-    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
     func set(_ text: String, color: NSColor, weight: NSFont.Weight = .regular, size: CGFloat = 13) {
+        buildIfNeeded()
         title = text   // keeps the item accessible / searchable
         label.stringValue = text
         label.font = .systemFont(ofSize: size, weight: weight)

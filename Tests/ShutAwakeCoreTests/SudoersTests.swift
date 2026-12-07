@@ -17,7 +17,7 @@ private func run(_ path: String, _ args: [String]) throws -> (status: Int32, out
 
 @Suite struct SudoersTests {
     @Test func userNames() {
-        for ok in ["yzy", "john.appleseed", "a_b-c", "user1"] { #expect(Sudoers.isSafeUserName(ok), "\(ok)") }
+        for ok in ["alice", "john.appleseed", "a_b-c", "user1"] { #expect(Sudoers.isSafeUserName(ok), "\(ok)") }
         for bad in ["", "-rf", "a b", "a'b", "a\"b", "a;b", "a$b", "ALL,root", "a\nb", "用户", String(repeating: "a", count: 65)] {
             #expect(!Sudoers.isSafeUserName(bad), "\(bad)")
             #expect(Sudoers.installScript(user: bad) == nil)
@@ -25,8 +25,8 @@ private func run(_ path: String, _ args: [String]) throws -> (status: Int32, out
     }
 
     @Test func ruleAllowsOnlyTheTwoPmsetCommands() {
-        let rule = Sudoers.ruleLines(user: "yzy").filter { !$0.hasPrefix("#") }
-        #expect(rule == ["yzy ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1"])
+        let rule = Sudoers.ruleLines(user: "alice").filter { !$0.hasPrefix("#") }
+        #expect(rule == ["alice ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1"])
     }
 
     /// The same rule line as scripts/install-sudoers.sh writes from Terminal.
@@ -46,7 +46,7 @@ private func run(_ path: String, _ args: [String]) throws -> (status: Int32, out
     }
 
     @Test func installScriptChecksBeforeAndAfterInstalling() throws {
-        let s = try #require(Sudoers.installScript(user: "yzy"))
+        let s = try #require(Sudoers.installScript(user: "alice"))
         let check = s.range(of: "visudo -cf")!.lowerBound
         let install = s.range(of: "/usr/bin/install -m 0440 -o root -g wheel")!.lowerBound
         let recheck = s.range(of: "visudo -c >")!.lowerBound
@@ -60,13 +60,13 @@ private func run(_ path: String, _ args: [String]) throws -> (status: Int32, out
 
     /// The printf line writes exactly the rule lines (run it as a normal user into a temp file).
     @Test func printfLineWritesTheRule() throws {
-        let s = try #require(Sudoers.installScript(user: "yzy"))
+        let s = try #require(Sudoers.installScript(user: "alice"))
         let line = try #require(s.split(separator: "\n").first { $0.hasPrefix("/usr/bin/printf") })
         let out = FileManager.default.temporaryDirectory.appendingPathComponent("shut-awake-test-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: out) }
         let r = try run("/bin/sh", ["-c", "T='\(out.path)'; " + line])
         #expect(r.status == 0, "\(r.output)")
-        #expect(try String(contentsOf: out, encoding: .utf8) == Sudoers.ruleLines(user: "yzy").joined(separator: "\n") + "\n")
+        #expect(try String(contentsOf: out, encoding: .utf8) == Sudoers.ruleLines(user: "alice").joined(separator: "\n") + "\n")
     }
 
     @Test func appleScriptQuoting() {

@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write   # only used by the release step, which runs on tags
+  contents: read
 
 jobs:
   build:
@@ -53,8 +53,19 @@ jobs:
           path: build/ShutAwake.dmg
           if-no-files-found: error
 
+  release:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # only this job, only on tags
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ShutAwake-dmg
+          path: build
       - name: Publish to the GitHub Release
-        if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

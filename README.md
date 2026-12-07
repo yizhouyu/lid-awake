@@ -5,11 +5,13 @@
 
 Free · Apple Silicon & Intel · macOS 13+ · [release notes](https://github.com/yizhouyu/shut-awake/releases/latest) · first open: [see Install](#install) · 首次打开：[看「安装」](#安装)
 
-*Formerly LidAwake. Upgrading? See [Upgrading from LidAwake](#upgrading-from-lidawake) · [从 LidAwake 升级](#从-lidawake-升级).*
-
 A tiny native macOS menu bar app that keeps a MacBook running **with the lid closed** — a Caffeine-style toggle for `pmset -a disablesleep 1` — and always shows the **real** system state.
 
+Why not `caffeinate` or a keep-awake app? They can't stop a MacBook from sleeping when you close the lid on battery. ShutAwake flips the one switch that does (`pmset disablesleep`) and always shows its real state, so you don't leave it on by accident.
+
 一个很小的 macOS 菜单栏 App：一键切换「合盖不睡」（`pmset -a disablesleep 1`），让 MacBook 合上盖子也继续跑；菜单栏永远显示系统里**真实**的开 / 关状态。
+
+为什么不用 `caffeinate` 或防休眠 App？用电池时它们拦不住合盖睡眠。ShutAwake 切换的是真正管用的那个开关（`pmset disablesleep`），并且永远显示真实状态，不会忘了关。
 
 [English](#english) · [中文说明](#中文说明)
 
@@ -55,7 +57,7 @@ A tiny native macOS menu bar app that keeps a MacBook running **with the lid clo
 /usr/bin/pmset -a disablesleep 0
 /usr/bin/pmset -a disablesleep 1
 ```
-It is written by root through the standard macOS administrator prompt, syntax-checked with `visudo -cf` before it is put in place, and the whole configuration is checked with `visudo -c` afterwards; on failure it is removed again. No password is stored. **To remove it**, choose **Remove password-free toggle…** in the menu (asks for your password once).
+It is written by root through the standard macOS administrator prompt, syntax-checked with `visudo -cf` before it is put in place, and the whole configuration is checked with `visudo -c` afterwards; on failure it is removed again. No password is stored. The cost: any program running as your user can also run these two commands without a password. The worst it can do is turn lid-closed sleep on or off; it gets no other root access. **To remove it**, choose **Remove password-free toggle…** in the menu (asks for your password once).
 
 You can skip step 4: then each toggle shows the macOS administrator password dialog, and the **automatic low-battery turn-off** can't work, because it never shows a prompt while unattended.
 
@@ -63,7 +65,7 @@ You can skip step 4: then each toggle shows the macOS administrator password dia
 
 ### Build from source (developers)
 
-Command Line Tools only, no Xcode needed:
+Needs macOS 14.5 or later with the Swift 6 Command Line Tools (Xcode 16+ CLT; install with `xcode-select --install`). No full Xcode needed. The app it builds runs on macOS 13 or later.
 ```sh
 git clone https://github.com/yizhouyu/shut-awake.git
 cd shut-awake
@@ -72,6 +74,19 @@ cp -R build/ShutAwake.app /Applications/
 open /Applications/ShutAwake.app
 ```
 A local build has no quarantine flag, so macOS doesn't block it. The password-free rule can also be installed from Terminal: `sh /Applications/ShutAwake.app/Contents/Resources/install-sudoers.sh` (remove: `… --uninstall`).
+
+### What macOS doesn't allow (and why the warning comes *after* the lock)
+
+- **No app can stop or delay a lock.** ⌃⌘Q, the Lock Screen menu item, the Touch ID / power key and hot corners lock the screen first; apps only hear "the screen is locked" afterwards. The only way to catch ⌃⌘Q earlier would be a system-wide keyboard tap with Accessibility permission, and it would still miss every other way to lock. Not worth it.
+- **No app can ask "are you sure?" before you sleep the Mac.** While ON (`disablesleep 1`) the Mac doesn't sleep at all: closing the lid, the sleep key and Apple menu › Sleep only turn the display off, and macOS just reports "screens did sleep". Even with sleep allowed, apps can only delay a *user* sleep briefly, never cancel or prompt.
+- So the warning is a **spoken sentence + notification at the moment of lock / display off**. To get the most out of it, in System Settings › Notifications › ShutAwake: turn on **Allow notifications**, set the style to **Alerts** (called **Persistent** on macOS 26; stays on screen until you click it, also after unlocking) and **Show previews: Always** (otherwise the lock screen shows only "ShutAwake" without the text). The Turn Off button may ask you to unlock first.
+
+### Tips
+
+- On MacBooks with a notch, menu bar items can hide behind it when the bar is crowded. ⌘-drag ShutAwake further right.
+- A closed MacBook that keeps running gets warm — **don't put it in a bag while ON**.
+- Trust the menu bar: orange pill = ON, outline moon = OFF.
+- **"Login Item Added" shows up every time you open the lid or log in?** It is the same notification, not a new registration. macOS posts "Login Item Added — 'ShutAwake' will open automatically when you log in" once, when you first tick Open at Login. It uses the **Alert style, so it stays until you dismiss it**, and macOS shows it again after every unlock. Hover over it and click **✕ (Close)**, or clear it in Notification Center. It won't come back, and Open at Login keeps working. After you rebuild and replace the app, macOS may post it once more; dismiss it the same way.
 
 ### Upgrading from LidAwake
 
@@ -90,21 +105,8 @@ No password needed. It:
 - leaves the **password-free rule** alone: `/etc/sudoers.d/lid-awake` grants the same two `pmset` commands and keeps working, and ShutAwake shows it as installed. Re-running `install-sudoers.sh` later renames it to `/etc/sudoers.d/shut-awake` (asks for your password once; optional).
 
 ShutAwake copies your menu settings from LidAwake on its first launch. Then:
-- **Allow notifications again**: click **Allow** on the "ShutAwake Notifications" prompt, or turn on Allow notifications in System Settings › Notifications › ShutAwake (and set Alerts / Show previews: Always as below). The LidAwake entry there can be ignored.
+- **Allow notifications again**: click **Allow** on the "ShutAwake Notifications" prompt, or turn on Allow notifications in System Settings › Notifications › ShutAwake (and set Alerts / Show previews: Always as described above). The LidAwake entry there can be ignored.
 - macOS posts "Login Item Added — ShutAwake"; dismiss it with ✕.
-
-### What macOS doesn't allow (and why the warning comes *after* the lock)
-
-- **No app can stop or delay a lock.** ⌃⌘Q, the Lock Screen menu item, the Touch ID / power key and hot corners lock the screen first; apps only hear "the screen is locked" afterwards. The only way to catch ⌃⌘Q earlier would be a system-wide keyboard tap with Accessibility permission, and it would still miss every other way to lock. Not worth it.
-- **No app can ask "are you sure?" before you sleep the Mac.** While ON (`disablesleep 1`) the Mac doesn't sleep at all: closing the lid, the sleep key and Apple menu › Sleep only turn the display off, and macOS just reports "screens did sleep". Even with sleep allowed, apps can only delay a *user* sleep briefly, never cancel or prompt.
-- So the warning is a **spoken sentence + notification at the moment of lock / display off**. To get the most out of it, in System Settings › Notifications › ShutAwake: turn on **Allow notifications**, set the style to **Alerts** (called **Persistent** on macOS 26; stays on screen until you click it, also after unlocking) and **Show previews: Always** (otherwise the lock screen shows only "ShutAwake" without the text). The Turn Off button may ask you to unlock first.
-
-### Tips
-
-- On MacBooks with a notch, menu bar items can hide behind it when the bar is crowded. ⌘-drag ShutAwake further right.
-- A closed MacBook that keeps running gets warm — **don't put it in a bag while ON**.
-- Trust the menu bar: orange pill = ON, outline moon = OFF.
-- **"Login Item Added" shows up every time you open the lid or log in?** It is the same notification, not a new registration. macOS posts "Login Item Added — 'ShutAwake' will open automatically when you log in" once, when you first tick Open at Login. It uses the **Alert style, so it stays until you dismiss it**, and macOS shows it again after every unlock. Hover over it and click **✕ (Close)**, or clear it in Notification Center. It won't come back, and Open at Login keeps working. After you rebuild and replace the app, macOS may post it once more; dismiss it the same way.
 
 ---
 
@@ -139,7 +141,7 @@ ShutAwake copies your menu settings from LidAwake on its first launch. Then:
 /usr/bin/pmset -a disablesleep 0
 /usr/bin/pmset -a disablesleep 1
 ```
-它通过 macOS 标准的管理员密码框以 root 身份写入，放进去之前用 `visudo -cf` 检查语法，放好后再用 `visudo -c` 检查整体配置，失败就自动删掉回滚。不保存任何密码。**想移除**，在菜单里点 **「移除免密切换…」**（要输一次密码）。
+它通过 macOS 标准的管理员密码框以 root 身份写入，放进去之前用 `visudo -cf` 检查语法，放好后再用 `visudo -c` 检查整体配置，失败就自动删掉回滚。不保存任何密码。代价：你这个账号下运行的任何程序也能免密执行这两条命令；最多只能开关合盖不睡，拿不到别的 root 权限。**想移除**，在菜单里点 **「移除免密切换…」**（要输一次密码）。
 
 第 4 步也可以不做：那样每次切换都会弹 macOS 管理员密码框，而且**低电量自动关闭**用不了（无人值守时它不会弹框）。
 
@@ -147,7 +149,7 @@ ShutAwake copies your menu settings from LidAwake on its first launch. Then:
 
 ### 从源码构建（开发者）
 
-只需要 Command Line Tools，不需要 Xcode：
+需要 macOS 14.5 以上和 Swift 6 的 Command Line Tools（Xcode 16 及以上版本的 CLT，用 `xcode-select --install` 安装），不需要完整的 Xcode。编出来的 App 在 macOS 13 及以上都能运行。
 ```sh
 git clone https://github.com/yizhouyu/shut-awake.git
 cd shut-awake
@@ -156,6 +158,19 @@ cp -R build/ShutAwake.app /Applications/
 open /Applications/ShutAwake.app
 ```
 自己编译的没有隔离标记（quarantine），macOS 不会拦。免密规则也可以在终端装：`sh /Applications/ShutAwake.app/Contents/Resources/install-sudoers.sh`（移除：`… --uninstall`）。
+
+### macOS 不允许做的事（所以提醒是在锁屏*之后*）
+
+- **任何 App 都拦不住锁屏，也不能让它晚一点。** ⌃⌘Q、「锁定屏幕」菜单、Touch ID / 电源键、触发角都是先锁屏，App 事后才收到「屏幕已锁定」。想提前截住 ⌃⌘Q 只能装一个需要「辅助功能」权限的全局键盘监听，而且其它锁屏方式还是拦不住，不值得。
+- **任何 App 都不能在你让 Mac 睡眠之前弹「确定吗？」。** 开着时（`disablesleep 1`）Mac 根本不睡：合盖、睡眠键、苹果菜单 › 睡眠都只是关掉屏幕，系统只通知「屏幕已熄灭」。即使允许睡眠，App 对用户主动的睡眠也只能拖延几秒，不能取消、不能弹框。
+- 所以提醒是**锁屏 / 熄屏那一刻的一句语音 + 通知**。想效果最好，去「系统设置 › 通知 › ShutAwake」：打开**允许通知**，样式选**提醒（Alerts，macOS 26 上叫 Persistent）**（不点掉就一直在，解锁后也还在），**显示预览选「始终」**（否则锁屏上只显示「ShutAwake」，看不到内容）。点「关闭合盖不睡」按钮时可能要先解锁。
+
+### 小提示
+
+- 有刘海的 MacBook 上，菜单栏图标太多时会被刘海挡住。按住 ⌘ 把 ShutAwake 拖到靠右的位置。
+- 合盖运行时机器会比较热，**开着时不要放进包里**——这正是菜单里那行红字的意思。
+- 状态以菜单栏为准：橙色胶囊 = 开，空心月亮 = 关。
+- **「已添加登录项」通知每次开盖 / 登录都出现？** 那是同一条通知，不是重新添加。第一次勾「登录时打开」时 macOS 发一条「已添加登录项 /“ShutAwake”将在你登录时自动打开」。它是**提醒（Alert）样式，不点掉就不会消失**，每次解锁都会重新弹在屏幕右上角。把鼠标移到通知上点 **✕（关闭）**，或在通知中心里清掉，之后就不会再出现，「登录时打开」照常有效。重新构建并替换 App 后，macOS 可能会再发一次，同样关掉即可。
 
 ### 从 LidAwake 升级
 
@@ -174,21 +189,8 @@ sh scripts/upgrade-from-lidawake.sh
 - **免密规则不动**：`/etc/sudoers.d/lid-awake` 允许的还是那两条 `pmset` 命令，照常能用，ShutAwake 也会显示「已安装」。以后再运行一次 `install-sudoers.sh` 会把它改名成 `/etc/sudoers.d/shut-awake`（要输一次密码，可选）。
 
 ShutAwake 第一次启动时会把 LidAwake 的菜单设置搬过来。之后：
-- **重新允许通知**：在「“ShutAwake”通知」弹窗上点**允许**，或去「系统设置 › 通知 › ShutAwake」打开**允许通知**（样式和预览按下面说的设）。那里旧的 LidAwake 不用管。
+- **重新允许通知**：在「“ShutAwake”通知」弹窗上点**允许**，或去「系统设置 › 通知 › ShutAwake」打开**允许通知**（样式和预览按上面说的设）。那里旧的 LidAwake 不用管。
 - macOS 会发一条「已添加登录项 — ShutAwake」，点 ✕ 关掉即可。
-
-### macOS 不允许做的事（所以提醒是在锁屏*之后*）
-
-- **任何 App 都拦不住锁屏，也不能让它晚一点。** ⌃⌘Q、「锁定屏幕」菜单、Touch ID / 电源键、触发角都是先锁屏，App 事后才收到「屏幕已锁定」。想提前截住 ⌃⌘Q 只能装一个需要「辅助功能」权限的全局键盘监听，而且其它锁屏方式还是拦不住，不值得。
-- **任何 App 都不能在你让 Mac 睡眠之前弹「确定吗？」。** 开着时（`disablesleep 1`）Mac 根本不睡：合盖、睡眠键、苹果菜单 › 睡眠都只是关掉屏幕，系统只通知「屏幕已熄灭」。即使允许睡眠，App 对用户主动的睡眠也只能拖延几秒，不能取消、不能弹框。
-- 所以提醒是**锁屏 / 熄屏那一刻的一句语音 + 通知**。想效果最好，去「系统设置 › 通知 › ShutAwake」：打开**允许通知**，样式选**提醒（Alerts，macOS 26 上叫 Persistent）**（不点掉就一直在，解锁后也还在），**显示预览选「始终」**（否则锁屏上只显示「ShutAwake」，看不到内容）。点「关闭合盖不睡」按钮时可能要先解锁。
-
-### 小提示
-
-- 有刘海的 MacBook 上，菜单栏图标太多时会被刘海挡住。按住 ⌘ 把 ShutAwake 拖到靠右的位置。
-- 合盖运行时机器会比较热，**开着时不要放进包里**——这正是菜单里那行红字的意思。
-- 状态以菜单栏为准：橙色胶囊 = 开，空心月亮 = 关。
-- **「已添加登录项」通知每次开盖 / 登录都出现？** 那是同一条通知，不是重新添加。第一次勾「登录时打开」时 macOS 发一条「已添加登录项 /“ShutAwake”将在你登录时自动打开」。它是**提醒（Alert）样式，不点掉就不会消失**，每次解锁都会重新弹在屏幕右上角。把鼠标移到通知上点 **✕（关闭）**，或在通知中心里清掉，之后就不会再出现，「登录时打开」照常有效。重新构建并替换 App 后，macOS 可能会再发一次，同样关掉即可。
 
 ---
 
@@ -216,7 +218,7 @@ How toggling works: the app first runs `sudo -n /usr/bin/pmset -a disablesleep 0
 
 Debug flags (none of them change power settings): `--render-preview <dir>`, `--write-iconset <dir>`, `--open-menu-after <sec>`, `--lang zh|en`, `--appearance dark|light`.
 
-Requires macOS 13 or later.
+Runs on macOS 13 or later. Building needs macOS 14.5+ with Swift 6 (`xcode-select --install`).
 
 ## License
 
