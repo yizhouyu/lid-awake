@@ -91,3 +91,24 @@ public enum SafetyPolicy {
         return p < threshold
     }
 }
+
+/// When to warn that lid-awake is still ON as the owner steps away.
+///
+/// "Stepping away" is the screen locking or the display going to sleep (lid closed, power/sleep key,
+/// Apple menu > Sleep while sleep is disabled, idle display sleep). At most one warning per away period:
+/// the lock screen's own display sleep right after a lock must not warn twice.
+public struct AwayWarning: Sendable {
+    public private(set) var warnedThisAway = false
+
+    public init() {}
+
+    /// Call when the screen locks or the display sleeps. True means: warn now.
+    public mutating func steppedAway(state: SleepState, enabled: Bool) -> Bool {
+        guard enabled, state == .on, !warnedThisAway else { return false }
+        warnedThisAway = true
+        return true
+    }
+
+    /// Call when the owner is back: the screen unlocked, or the display woke while not locked.
+    public mutating func cameBack() { warnedThisAway = false }
+}

@@ -4,7 +4,7 @@ import ServiceManagement
 import UserNotifications
 
 @MainActor
-final class StatusController: NSObject, NSMenuDelegate {
+final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenterDelegate {
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
     private let menu = NSMenu()
 
@@ -13,6 +13,7 @@ final class StatusController: NSObject, NSMenuDelegate {
     private let powerLine = InfoLine()
     private let warningLine = InfoLine()
     private let autoOffItem = NSMenuItem()
+    private let awayWarnItem = NSMenuItem()
     private let lastAutoOffLine = InfoLine()
     private let loginItem = NSMenuItem()
     private let sudoersLine = InfoLine()
@@ -22,15 +23,30 @@ final class StatusController: NSObject, NSMenuDelegate {
     private var battery = BatteryInfo(source: .unknown, percent: nil, status: nil)
     private var timer: Timer?
     private var lastAutoOffAttempt: Date?
+    private var awayWarning = AwayWarning()
+    private var screenLocked = false
+    private var awayNotificationShown = false   // so the 3 s refresh doesn't call usernoted for nothing
 
     private let defaults = UserDefaults.standard
     private let autoOffKey = "autoOffLowBattery"
     private let lastAutoOffKey = "lastAutoOff"            // "HH:mm|percent"
     private let notifAskedKey = "notificationsRequested"
+    private let awayWarnKey = "warnOnLockWhileOn"
+
+    // The "still ON" warning shown when the screen locks or the display sleeps.
+    nonisolated private static let awayNotificationID = "away-warning"
+    nonisolated private static let awayCategory = "AWAY_WARNING"
+    nonisolated private static let actionTurnOff = "TURN_OFF"
+    nonisolated private static let actionKeepOn = "KEEP_ON"
 
     private var autoOffEnabled: Bool {
         get { defaults.object(forKey: autoOffKey) as? Bool ?? true }   // default ON
         set { defaults.set(newValue, forKey: autoOffKey) }
+    }
+
+    private var awayWarnEnabled: Bool {
+        get { defaults.object(forKey: awayWarnKey) as? Bool ?? true }  // default ON
+        set { defaults.set(newValue, forKey: awayWarnKey) }
     }
 
     override init() {
@@ -48,9 +64,103 @@ final class StatusController: NSObject, NSMenuDelegate {
         for name in [NSWorkspace.didWakeNotification, NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification] {
             ws.addObserver(self, selector: #selector(onWake), name: name, object: nil)
         }
+        setUpAwayWarning()
     }
 
     @objc private func onWake() { refresh() }
+
+    // MARK: "Still ON" warning on lock / display sleep
+    //
+    // macOS gives no way to stop or delay a lock or a user-requested sleep: apps only hear about
+    // them afterwards. So the warning is a notification (with a "Turn Off" button) plus a sound,
+    // posted the moment the screen locks or the display goes dark — it is on the lock screen and
+    // still in Notification Center after unlocking.
+
+    private func setUpAwayWarning() {
+        let center = UNUserNotificationCenter.current()
+        center.delegate = self
+        let turnOff = UNNotificationAction(identifier: Self.actionTurnOff, title: L.awayActionTurnOff, options: [.foreground])
+        let keepOn = UNNotificationAction(identifier: Self.actionKeepOn, title: L.awayActionKeepOn, options: [])
+        center.setNotificationCategories([UNNotificationCategory(identifier: Self.awayCategory, actions: [turnOff, keepOn],
+                                                                 intentIdentifiers: [], options: [])])
+
+        let dnc = DistributedNotificationCenter.default()
+        dnc.addObserver(self, selector: #selector(onScreenLocked), name: .init("com.apple.screenIsLocked"), object: nil)
+        dnc.addObserver(self, selector: #selector(onScreenUnlocked), name: .init("com.apple.screenIsUnlocked"), object: nil)
+        let ws = NSWorkspace.shared.notificationCenter
+        ws.addObserver(self, selector: #selector(onStepAway), name: NSWorkspace.screensDidSleepNotification, object: nil)
+        ws.addObserver(self, selector: #selector(onStepAway), name: NSWorkspace.sessionDidResignActiveNotification, object: nil)
+        ws.addObserver(self, selector: #selector(onScreensWoke), name: NSWorkspace.screensDidWakeNotification, object: nil)
+        ws.addObserver(self, selector: #selector(onScreenUnlocked), name: NSWorkspace.sessionDidBecomeActiveNotification, object: nil)
+    }
+
+    @objc private func onScreenLocked() {
+        screenLocked = true
+        onStepAway()
+    }
+
+    @objc private func onScreenUnlocked() {
+        screenLocked = false
+        awayWarning.cameBack()
+    }
+
+    @objc private func onScreensWoke() {
+        // Lid opened / display woke without a lock in between: the owner is back.
+        // While locked, wait for the unlock instead, so the lock screen dimming again doesn't warn twice.
+        if !screenLocked { awayWarning.cameBack() }
+    }
+
+    @objc private func onStepAway() {
+        state = Power.readState()          // fresh, never cached
+        battery = Power.readBattery()
+        render()
+        guard awayWarning.steppedAway(state: state, enabled: awayWarnEnabled) else { return }
+        NSLog("LidAwake: still ON while stepping away — warning")
+        NSSound(named: "Funk")?.play()     // audible even with the lid already closed
+        let c = UNMutableNotificationContent()
+        c.title = L.awayTitle
+        c.body = L.awayBody(battery)
+        c.categoryIdentifier = Self.awayCategory
+        // Same identifier every time: a new warning replaces the old one instead of piling up.
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: Self.awayNotificationID, content: c, trigger: nil))
+        awayNotificationShown = true
+    }
+
+    private func clearAwayNotification() {
+        guard awayNotificationShown else { return }
+        awayNotificationShown = false
+        let c = UNUserNotificationCenter.current()
+        c.removeDeliveredNotifications(withIdentifiers: [Self.awayNotificationID])
+        c.removePendingNotificationRequests(withIdentifiers: [Self.awayNotificationID])
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .list])
+    }
+
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let action = response.actionIdentifier
+        let category = response.notification.request.content.categoryIdentifier
+        completionHandler()
+        guard category == Self.awayCategory else { return }
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated {
+                switch action {
+                case Self.actionTurnOff: self.turnOffFromWarning()
+                case UNNotificationDefaultActionIdentifier: self.openMenu()   // clicked the banner itself
+                default: break                                                // Keep On / dismissed
+                }
+            }
+        }
+    }
+
+    private func turnOffFromWarning() {
+        refresh()
+        guard state != .off else { return }   // already off; render() cleared the warning
+        set(on: false)
+    }
 
     // MARK: Menu
 
@@ -63,6 +173,9 @@ final class StatusController: NSObject, NSMenuDelegate {
         autoOffItem.target = self
         autoOffItem.action = #selector(toggleAutoOff)
         autoOffItem.title = L.autoOff(SafetyPolicy.defaultThreshold)
+        awayWarnItem.target = self
+        awayWarnItem.action = #selector(toggleAwayWarn)
+        awayWarnItem.title = L.warnOnAway
         loginItem.target = self
         loginItem.action = #selector(toggleLogin)
         copyCommandItem.title = L.copyInstallCommand
@@ -74,7 +187,7 @@ final class StatusController: NSObject, NSMenuDelegate {
         let quit = NSMenuItem(title: L.quit, action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         for i in [stateLine, toggleItem, .separator(),
-                  powerLine, warningLine, autoOffItem, lastAutoOffLine, .separator(),
+                  powerLine, warningLine, autoOffItem, lastAutoOffLine, awayWarnItem, .separator(),
                   loginItem, sudoersLine, copyCommandItem, .separator(),
                   quitNote, quit] {
             menu.addItem(i)
@@ -130,6 +243,8 @@ final class StatusController: NSObject, NSMenuDelegate {
         warningLine.set(L.onBatteryWarning, color: .systemRed, weight: .bold)
         warningLine.isHidden = !(state == .on && battery.source == .battery)
         autoOffItem.state = autoOffEnabled ? .on : .off
+        awayWarnItem.state = awayWarnEnabled ? .on : .off
+        if state == .off { clearAwayNotification() }
 
         if let s = defaults.string(forKey: lastAutoOffKey), let bar = s.firstIndex(of: "|"), let p = Int(s[s.index(after: bar)...]) {
             lastAutoOffLine.set(L.lastAutoOff(String(s[..<bar]), p), color: .secondaryLabelColor, size: 12)
@@ -157,7 +272,12 @@ final class StatusController: NSObject, NSMenuDelegate {
     // MARK: Actions
 
     @objc private func toggle() {
-        let wantOn = (state != .on && state != .unknown)
+        set(on: state != .on && state != .unknown)
+    }
+
+    /// Changes the setting on an explicit user action (menu click or the warning's button):
+    /// password-free rule first, then the admin password dialog.
+    private func set(on wantOn: Bool) {
         if wantOn { requestNotificationPermissionOnce() }   // owner is present now; never ask unattended
         if !Power.setWithoutPrompt(wantOn) {
             do {
@@ -178,6 +298,12 @@ final class StatusController: NSObject, NSMenuDelegate {
 
     @objc private func toggleAutoOff() {
         autoOffEnabled.toggle()
+        render()
+    }
+
+    @objc private func toggleAwayWarn() {
+        awayWarnEnabled.toggle()
+        if awayWarnEnabled { requestNotificationPermissionOnce() }
         render()
     }
 

@@ -58,6 +58,17 @@ enum L {
         t("上次自动关闭：\(time)（电量 \(percent)%）", "Last auto turn-off: \(time) (battery \(percent)%)")
     }
 
+    static var warnOnAway: String { t("开着时锁屏或熄屏就提醒我", "Warn me if I lock or the screen turns off while ON") }
+    static var awayTitle: String { t("合盖不睡还开着", "Lid awake is still ON") }
+    static func awayBody(_ b: BatteryInfo) -> String {
+        let bat = (b.source == .battery && b.percent != nil)
+            ? t("现在用电池（\(b.percent!)%）。", " On battery (\(b.percent!)%).") : ""
+        return t("合上盖子 Mac 也不会睡，别放进包里。\(bat)要关掉吗？",
+                 "Closing the lid won't sleep the Mac — don't put it in a bag.\(bat) Turn it off?")
+    }
+    static var awayActionTurnOff: String { t("关闭合盖不睡", "Turn Off") }
+    static var awayActionKeepOn: String { t("保持开启", "Keep On") }
+
     static var openAtLogin: String { t("登录时打开", "Open at Login") }
     static var openAtLoginNeedsApproval: String { t("登录时打开（需在系统设置里允许）", "Open at Login (approve in System Settings)") }
 

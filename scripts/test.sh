@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs the unit tests (pmset parsing + low-battery rule).
+# Runs the unit tests (pmset parsing, low-battery rule, lock-warning rule).
 # With only Command Line Tools installed, swift-testing lives outside the default search path,
 # so point the compiler and linker at it. With full Xcode, plain `swift test` also works.
 set -eu

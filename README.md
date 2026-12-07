@@ -23,8 +23,9 @@ A tiny native macOS menu bar app that keeps a MacBook running **with the lid clo
 - **OFF**: just an **outline moon 💤**, no text. Closing the lid sleeps normally.
 - **Can't read state**: ⚠ plus "State?" — it never guesses.
 - It shows the **real system state**: it re-reads the `SleepDisabled` line of `pmset -g` every 3 s, on wake, and whenever the menu opens (no line = OFF). Changes made in Terminal show up right away.
-- Menu: current state, Turn On / Turn Off, power source and battery % (`pmset -g batt`), a **red "On battery — don't put it in a bag" warning while ON on battery**, auto turn-off below 20% (on by default), Open at Login, whether the password-free rule is installed, Quit.
+- Menu: current state, Turn On / Turn Off, power source and battery % (`pmset -g batt`), a **red "On battery — don't put it in a bag" warning while ON on battery**, auto turn-off below 20% (on by default), the lock / screen-off warning (on by default), Open at Login, whether the password-free rule is installed, Quit.
 - **Low-battery safety** (on by default): when ON, on battery and below 20%, it turns itself OFF and posts a notification; the menu remembers "Last auto turn-off: time (battery %)". Unattended, it only uses the password-free rule and **never shows a password prompt**.
+- **"Still ON" warning** (on by default, menu: "Warn me if I lock or the screen turns off while ON"): when the screen locks (⌃⌘Q, Apple menu › Lock Screen, Touch ID / power key) or the display goes dark (closing the lid, Apple menu › Sleep, the sleep key, idle display sleep) **while it is ON**, it plays a sound and posts a notification "Lid awake is still ON — don't put it in a bag. Turn it off?" with a **Turn Off** button. One warning per lock; a new one replaces the old one. The sound is the part you notice when the lid is already closing.
 - **Quitting the app does not change the setting** — if it was ON it stays ON, so the menu bar and the system never disagree. Turn it off first if you want it off.
 - Language follows the system (Chinese if your first preferred language is Chinese, otherwise English).
 
@@ -53,6 +54,12 @@ Without step 2 it still works: each toggle shows the standard macOS administrato
 
 Remove the rule: `sh /Applications/LidAwake.app/Contents/Resources/install-sudoers.sh --uninstall`
 
+### What macOS doesn't allow (and why the warning comes *after* the lock)
+
+- **No app can stop or delay a lock.** ⌃⌘Q, the Lock Screen menu item, the Touch ID / power key and hot corners lock the screen first; apps only hear "the screen is locked" afterwards. The only way to catch ⌃⌘Q earlier would be a system-wide keyboard tap with Accessibility permission, and it would still miss every other way to lock. Not worth it.
+- **No app can ask "are you sure?" before you sleep the Mac.** While ON (`disablesleep 1`) the Mac doesn't sleep at all: closing the lid, the sleep key and Apple menu › Sleep only turn the display off, and macOS just reports "screens did sleep". Even with sleep allowed, apps can only delay a *user* sleep briefly, never cancel or prompt.
+- So the warning is a **sound + notification at the moment of lock / display off**. To get the most out of it, in System Settings › Notifications › LidAwake: set the style to **Alerts** (stays on screen until you click it, also after unlocking) and **Show previews: Always** (otherwise the lock screen shows only "LidAwake" without the text). The Turn Off button may ask you to unlock first.
+
 ### Tips
 
 - On MacBooks with a notch, menu bar items can hide behind it when the bar is crowded. ⌘-drag LidAwake further right.
@@ -70,8 +77,9 @@ Remove the rule: `sh /Applications/LidAwake.app/Contents/Resources/install-sudoe
 - **关**：菜单栏只有一个**空心月亮 💤**，没有文字。合盖会正常睡眠。
 - **读不到状态**：显示 ⚠ 加「状态未知」，绝不瞎猜。
 - 显示的是**系统真实状态**：每 3 秒、唤醒时、每次打开菜单时都重新读 `pmset -g` 里的 `SleepDisabled` 行（没有这一行 = 关）。在终端里改了也会立刻反映出来。
-- 菜单里有：当前状态、开启 / 关闭、电源和电量（`pmset -g batt`）、**开着且在用电池时的红字警告「别把它放进包里」**、电量低于 20% 自动关闭（默认开）、登录时打开、免密规则是否已安装、退出。
+- 菜单里有：当前状态、开启 / 关闭、电源和电量（`pmset -g batt`）、**开着且在用电池时的红字警告「别把它放进包里」**、电量低于 20% 自动关闭（默认开）、锁屏 / 熄屏提醒（默认开）、登录时打开、免密规则是否已安装、退出。
 - **低电量保护**（默认开）：开着、用电池、电量低于 20% 时自动关掉，并发系统通知；菜单里会记下「上次自动关闭：时间（电量）」。无人值守时它只用免密规则，**绝不弹密码框**。
+- **「还开着」提醒**（默认开，菜单：「开着时锁屏或熄屏就提醒我」）：**开着的时候**锁屏（⌃⌘Q、苹果菜单 › 锁定屏幕、Touch ID / 电源键）或屏幕熄灭（合盖、苹果菜单 › 睡眠、睡眠键、闲置熄屏），它会响一声，并发一条通知「合盖不睡还开着——别放进包里。要关掉吗？」，带一个**「关闭合盖不睡」**按钮。每次锁屏只提醒一次，新的会替换旧的。合盖那一下能注意到的是这声提示音。
 - **退出 App 不会改变设置**——开着就还是开着。这样菜单栏和系统状态永远一致；想关就先点「关闭合盖不睡」再退出。
 - 语言跟随系统（系统首选语言是中文就显示中文，否则英文）。
 
@@ -100,6 +108,12 @@ Remove the rule: `sh /Applications/LidAwake.app/Contents/Resources/install-sudoe
 
 卸载免密规则：`sh /Applications/LidAwake.app/Contents/Resources/install-sudoers.sh --uninstall`
 
+### macOS 不允许做的事（所以提醒是在锁屏*之后*）
+
+- **任何 App 都拦不住锁屏，也不能让它晚一点。** ⌃⌘Q、「锁定屏幕」菜单、Touch ID / 电源键、触发角都是先锁屏，App 事后才收到「屏幕已锁定」。想提前截住 ⌃⌘Q 只能装一个需要「辅助功能」权限的全局键盘监听，而且其它锁屏方式还是拦不住，不值得。
+- **任何 App 都不能在你让 Mac 睡眠之前弹「确定吗？」。** 开着时（`disablesleep 1`）Mac 根本不睡：合盖、睡眠键、苹果菜单 › 睡眠都只是关掉屏幕，系统只通知「屏幕已熄灭」。即使允许睡眠，App 对用户主动的睡眠也只能拖延几秒，不能取消、不能弹框。
+- 所以提醒是**锁屏 / 熄屏那一刻的提示音 + 通知**。想效果最好，去「系统设置 › 通知 › LidAwake」：样式选**提醒（Alerts）**（不点掉就一直在，解锁后也还在），**显示预览选「始终」**（否则锁屏上只显示「LidAwake」，看不到内容）。点「关闭合盖不睡」按钮时可能要先解锁。
+
 ### 小提示
 
 - 有刘海的 MacBook 上，菜单栏图标太多时会被刘海挡住。按住 ⌘ 把 LidAwake 拖到靠右的位置。
@@ -113,12 +127,14 @@ Remove the rule: `sh /Applications/LidAwake.app/Contents/Resources/install-sudoe
 
 ```sh
 sh scripts/build.sh   # -> build/LidAwake.app (ad-hoc signed)
-sh scripts/test.sh    # unit tests: pmset parsing (ON / OFF / missing line / garbage) + low-battery rule
+sh scripts/test.sh    # unit tests: pmset parsing (ON / OFF / missing line / garbage), low-battery rule, lock-warning rule
 ```
 
-- `Sources/LidAwakeCore` — pure parsing of `pmset -g` / `pmset -g batt` and the low-battery rule (unit-tested, no AppKit).
+- `Sources/LidAwakeCore` — pure parsing of `pmset -g` / `pmset -g batt`, the low-battery rule and the once-per-lock warning rule (unit-tested, no AppKit).
 - `Sources/LidAwake` — the AppKit menu bar app.
 - `scripts/install-sudoers.sh` — the one-time sudoers setup (also bundled into the app's `Resources`).
+
+The lock warning listens for the `com.apple.screenIsLocked` / `screenIsUnlocked` distributed notifications and `NSWorkspace` `screensDidSleep` / `screensDidWake` / session switches. To try it without locking: `pmset displaysleepnow` (with a screen-lock delay set, this only turns the display off; move the mouse to wake it).
 
 How toggling works: the app first runs `sudo -n /usr/bin/pmset -a disablesleep 0|1` (succeeds only with the sudoers rule, never prompts). If that fails and you clicked the menu yourself, it falls back to the macOS admin password dialog. After every change it re-reads `pmset -g`, so the menu bar only ever shows what the system reports.
 
