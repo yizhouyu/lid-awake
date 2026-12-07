@@ -1,5 +1,5 @@
 import Testing
-@testable import LidAwakeCore
+@testable import ShutAwakeCore
 
 // Real `pmset -g` output captured on macOS 26 (OFF: the SleepDisabled line is absent).
 private let pmsetOffMissingLine = """
@@ -110,5 +110,37 @@ Currently in use:
 
     @Test func notWhenPercentUnknown() {
         #expect(!SafetyPolicy.shouldAutoTurnOff(state: .on, battery: BatteryInfo(source: .battery, percent: nil, status: nil)))
+    }
+}
+
+@Suite struct AwayWarningTests {
+    /// Runs a sequence of "stepped away" events and returns which ones warned.
+    private func away(_ w: inout AwayWarning, _ state: SleepState, enabled: Bool = true) -> Bool {
+        w.steppedAway(state: state, enabled: enabled)
+    }
+
+    @Test func warnsOnceWhenOnAndEnabled() {
+        var w = AwayWarning()
+        let first = away(&w, .on)
+        // Lock, then the lock screen's display sleep: only one warning.
+        let second = away(&w, .on)
+        #expect(first && !second)
+    }
+
+    @Test func warnsAgainAfterComingBack() {
+        var w = AwayWarning()
+        let first = away(&w, .on)
+        w.cameBack()
+        let again = away(&w, .on)
+        #expect(first && again)
+    }
+
+    @Test func silentWhenOffUnknownOrDisabled() {
+        var w = AwayWarning()
+        let results = [away(&w, .off), away(&w, .unknown), away(&w, .on, enabled: false)]
+        #expect(results == [false, false, false])
+        // None of those count as a warning, so the next real one still fires.
+        let real = away(&w, .on)
+        #expect(real)
     }
 }

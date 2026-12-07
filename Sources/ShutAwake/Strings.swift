@@ -1,5 +1,5 @@
 import Foundation
-import LidAwakeCore
+import ShutAwakeCore
 
 /// UI text. Follows the system language: Chinese if the first preferred language is zh, else English.
 enum L {
@@ -12,15 +12,15 @@ enum L {
 
     static func t(_ zhText: String, _ enText: String) -> String { zh ? zhText : enText }
 
-    static var barOn: String { t("合盖不睡 开", "Lid awake ON") }
+    static var barOn: String { t("合盖不睡 开", "ShutAwake ON") }
     static var barUnknown: String { t("状态未知", "State?") }
 
-    static var tooltipOn: String { t("合盖不睡：开（合上盖子也继续运行）", "Lid awake: ON (keeps running with the lid closed)") }
-    static var tooltipOff: String { t("合盖不睡：关（合盖正常睡眠）", "Lid awake: OFF (closing the lid sleeps normally)") }
+    static var tooltipOn: String { t("合盖不睡：开（合上盖子也继续运行）", "ShutAwake: ON (keeps running with the lid closed)") }
+    static var tooltipOff: String { t("合盖不睡：关（合盖正常睡眠）", "ShutAwake: OFF (closing the lid sleeps normally)") }
     static var tooltipUnknown: String { t("读不到 pmset 状态", "Could not read pmset state") }
 
-    static var stateOn: String { t("● 合盖不睡：开 — 合上盖子也继续运行", "● Lid awake: ON — keeps running with the lid closed") }
-    static var stateOff: String { t("○ 合盖不睡：关 — 合盖会正常睡眠", "○ Lid awake: OFF — closing the lid sleeps normally") }
+    static var stateOn: String { t("● 合盖不睡：开 — 合上盖子也继续运行", "● ShutAwake: ON — keeps running with the lid closed") }
+    static var stateOff: String { t("○ 合盖不睡：关 — 合盖会正常睡眠", "○ ShutAwake: OFF — closing the lid sleeps normally") }
     static var stateUnknown: String { t("? 读不到 pmset 状态（不猜）", "? Could not read pmset state (not guessing)") }
 
     static var turnOn: String { t("开启合盖不睡", "Turn On") }
@@ -58,6 +58,17 @@ enum L {
         t("上次自动关闭：\(time)（电量 \(percent)%）", "Last auto turn-off: \(time) (battery \(percent)%)")
     }
 
+    static var warnOnAway: String { t("开着时锁屏或熄屏就提醒我", "Warn me if I lock or the screen turns off while ON") }
+    static var awayTitle: String { t("合盖不睡还开着", "ShutAwake is still ON") }
+    static func awayBody(_ b: BatteryInfo) -> String {
+        let bat = (b.source == .battery && b.percent != nil)
+            ? t("现在用电池（\(b.percent!)%）。", " On battery (\(b.percent!)%).") : ""
+        return t("合上盖子 Mac 也不会睡，别放进包里。\(bat)要关掉吗？",
+                 "Closing the lid won't sleep the Mac — don't put it in a bag.\(bat) Turn it off?")
+    }
+    static var awayActionTurnOff: String { t("关闭合盖不睡", "Turn Off") }
+    static var awayActionKeepOn: String { t("保持开启", "Keep On") }
+
     static var openAtLogin: String { t("登录时打开", "Open at Login") }
     static var openAtLoginNeedsApproval: String { t("登录时打开（需在系统设置里允许）", "Open at Login (approve in System Settings)") }
 
@@ -66,11 +77,11 @@ enum L {
     static var copyInstallCommand: String { t("复制一次性安装命令", "Copy one-time install command") }
 
     static var quitNote: String { t("退出 App 不会改变当前设置", "Quitting does not change the setting") }
-    static var quit: String { t("退出 LidAwake", "Quit LidAwake") }
+    static var quit: String { t("退出 ShutAwake", "Quit ShutAwake") }
 
     static func adminPrompt(on: Bool) -> String {
-        on ? t("LidAwake 要开启「合盖不睡」（pmset -a disablesleep 1）。", "LidAwake wants to turn lid-awake ON (pmset -a disablesleep 1).")
-           : t("LidAwake 要关闭「合盖不睡」（pmset -a disablesleep 0）。", "LidAwake wants to turn lid-awake OFF (pmset -a disablesleep 0).")
+        on ? t("ShutAwake 要开启「合盖不睡」（pmset -a disablesleep 1）。", "ShutAwake wants to turn ON: keep the Mac running with the lid closed (pmset -a disablesleep 1).")
+           : t("ShutAwake 要关闭「合盖不睡」（pmset -a disablesleep 0）。", "ShutAwake wants to turn OFF: closing the lid sleeps normally (pmset -a disablesleep 0).")
     }
 
     static var toggleFailedTitle: String { t("没能切换", "Could not change the setting") }
@@ -78,8 +89,8 @@ enum L {
         t("pmset 现在的状态仍以菜单栏显示为准。\n\n\(detail)", "The menu bar still shows the real pmset state.\n\n\(detail)")
     }
 
-    static func notifAutoOffTitle(_ p: Int) -> String { t("电量 \(p)%：已自动关闭合盖不睡", "Battery \(p)%: lid awake turned OFF") }
+    static func notifAutoOffTitle(_ p: Int) -> String { t("电量 \(p)%：已自动关闭合盖不睡", "Battery \(p)%: ShutAwake turned OFF") }
     static var notifAutoOffBody: String { t("合上盖子会正常睡眠了。插上电源后可以再开。", "Closing the lid sleeps normally again. Turn it back on after plugging in.") }
-    static func notifAutoOffFailedTitle(_ p: Int) -> String { t("电量 \(p)%：没能自动关闭合盖不睡", "Battery \(p)%: could not turn lid awake OFF") }
+    static func notifAutoOffFailedTitle(_ p: Int) -> String { t("电量 \(p)%：没能自动关闭合盖不睡", "Battery \(p)%: could not turn ShutAwake OFF") }
     static var notifAutoOffFailedBody: String { t("未安装免密规则，无人值守时不会弹密码框。请插上电源或手动关闭。", "The password-free rule is not installed and no password prompt is shown unattended. Plug in or turn it off manually.") }
 }

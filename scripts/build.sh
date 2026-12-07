@@ -1,17 +1,17 @@
 #!/bin/sh
-# Builds LidAwake.app into ./build/ with only the Command Line Tools (no Xcode needed).
+# Builds ShutAwake.app into ./build/ with only the Command Line Tools (no Xcode needed).
 #   sh scripts/build.sh
 set -eu
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 
 swift build -c release
-BIN="$(swift build -c release --show-bin-path)/LidAwake"
+BIN="$(swift build -c release --show-bin-path)/ShutAwake"
 
-APP="$ROOT/build/LidAwake.app"
+APP="$ROOT/build/ShutAwake.app"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$BIN" "$APP/Contents/MacOS/LidAwake"
+cp "$BIN" "$APP/Contents/MacOS/ShutAwake"
 cp Resources/Info.plist "$APP/Contents/Info.plist"
 cp scripts/install-sudoers.sh "$APP/Contents/Resources/install-sudoers.sh"
 chmod 755 "$APP/Contents/Resources/install-sudoers.sh"

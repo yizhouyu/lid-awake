@@ -1,7 +1,7 @@
 #!/bin/sh
-# LidAwake one-time setup.
+# ShutAwake one-time setup.
 #
-# Installs /etc/sudoers.d/lid-awake, which lets YOUR user run exactly these two commands
+# Installs /etc/sudoers.d/shut-awake, which lets YOUR user run exactly these two commands
 # with sudo and no password — nothing else:
 #     /usr/bin/pmset -a disablesleep 0
 #     /usr/bin/pmset -a disablesleep 1
@@ -11,7 +11,9 @@
 #   sh install-sudoers.sh --uninstall   remove the rule again
 set -eu
 
-DEST=/etc/sudoers.d/lid-awake
+DEST=/etc/sudoers.d/shut-awake
+# The same rule under the app's old name (LidAwake). Replaced by $DEST on install, removed on uninstall.
+LEGACY=/etc/sudoers.d/lid-awake
 
 if [ "$(id -u)" -eq 0 ]; then
   echo "Run this as your normal user (without sudo). It asks for your password itself." >&2
@@ -24,15 +26,15 @@ case "$USER_NAME" in
 esac
 
 if [ "${1:-}" = "--uninstall" ]; then
-  sudo /bin/rm -f "$DEST"
-  echo "Removed $DEST. LidAwake will ask for your password when you toggle."
+  sudo /bin/rm -f "$DEST" "$LEGACY"
+  echo "Removed $DEST (and $LEGACY if it was there). ShutAwake will ask for your password when you toggle."
   exit 0
 fi
 
-TMP=$(mktemp -t lid-awake-sudoers)
+TMP=$(mktemp -t shut-awake-sudoers)
 trap 'rm -f "$TMP"' EXIT INT TERM
 cat > "$TMP" <<EOF
-# Installed by LidAwake. Lets $USER_NAME switch lid-closed sleep on/off without a password.
+# Installed by ShutAwake. Lets $USER_NAME switch lid-closed sleep on/off without a password.
 # Only these two exact commands are allowed. Remove with: sudo rm $DEST
 $USER_NAME ALL=(root) NOPASSWD: /usr/bin/pmset -a disablesleep 0, /usr/bin/pmset -a disablesleep 1
 EOF
@@ -60,10 +62,16 @@ if ! sudo /usr/bin/grep -Eq '^[#@]includedir[[:space:]]+/(private/)?etc/sudoers\
   echo "Warning: /etc/sudoers has no includedir for /etc/sudoers.d, so the rule will not be used." >&2
 fi
 
+# 3b. The new rule is in place and checked: drop the old-name copy so only one rule remains.
+if [ -e "$LEGACY" ]; then
+  sudo /bin/rm -f "$LEGACY"
+  echo "Removed the old $LEGACY (same rule, old app name)."
+fi
+
 # 4. Verify without a password (forget the cached sudo login first). Lists the rule; does NOT run pmset.
 sudo -k
 if sudo -n -l /usr/bin/pmset -a disablesleep 1 >/dev/null 2>&1; then
-  echo "Done. LidAwake can now switch without asking for a password."
+  echo "Done. ShutAwake can now switch without asking for a password."
 else
-  echo "Installed, but the password-free check did not pass. LidAwake will fall back to asking for your password." >&2
+  echo "Installed, but the password-free check did not pass. ShutAwake will fall back to asking for your password." >&2
 fi

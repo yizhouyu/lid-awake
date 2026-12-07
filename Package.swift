@@ -2,13 +2,13 @@
 import PackageDescription
 
 let package = Package(
-    name: "LidAwake",
+    name: "ShutAwake",
     platforms: [.macOS(.v13)],
     targets: [
         // Pure parsing / policy logic — no AppKit, unit-tested.
-        .target(name: "LidAwakeCore"),
+        .target(name: "ShutAwakeCore"),
         // The menu bar app itself.
-        .executableTarget(name: "LidAwake", dependencies: ["LidAwakeCore"]),
-        .testTarget(name: "LidAwakeCoreTests", dependencies: ["LidAwakeCore"]),
+        .executableTarget(name: "ShutAwake", dependencies: ["ShutAwakeCore"]),
+        .testTarget(name: "ShutAwakeCoreTests", dependencies: ["ShutAwakeCore"]),
     ]
 )

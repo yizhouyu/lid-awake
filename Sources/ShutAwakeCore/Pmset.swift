@@ -85,9 +85,30 @@ public enum PmsetParser {
 public enum SafetyPolicy {
     public static let defaultThreshold = 20
 
-    /// True when lid-awake is ON, the Mac runs on battery, and the charge is below the threshold.
+    /// True when ShutAwake (disablesleep) is ON, the Mac runs on battery, and the charge is below the threshold.
     public static func shouldAutoTurnOff(state: SleepState, battery: BatteryInfo, threshold: Int = defaultThreshold) -> Bool {
         guard state == .on, battery.source == .battery, let p = battery.percent else { return false }
         return p < threshold
     }
+}
+
+/// When to warn that ShutAwake (disablesleep) is still ON as the owner steps away.
+///
+/// "Stepping away" is the screen locking or the display going to sleep (lid closed, power/sleep key,
+/// Apple menu > Sleep while sleep is disabled, idle display sleep). At most one warning per away period:
+/// the lock screen's own display sleep right after a lock must not warn twice.
+public struct AwayWarning: Sendable {
+    public private(set) var warnedThisAway = false
+
+    public init() {}
+
+    /// Call when the screen locks or the display sleeps. True means: warn now.
+    public mutating func steppedAway(state: SleepState, enabled: Bool) -> Bool {
+        guard enabled, state == .on, !warnedThisAway else { return false }
+        warnedThisAway = true
+        return true
+    }
+
+    /// Call when the owner is back: the screen unlocked, or the display woke while not locked.
+    public mutating func cameBack() { warnedThisAway = false }
 }
