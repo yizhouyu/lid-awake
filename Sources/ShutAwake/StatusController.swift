@@ -17,7 +17,8 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
     private let lastAutoOffLine = InfoLine()
     private let loginItem = NSMenuItem()
     private let sudoersLine = InfoLine()
-    private let copyCommandItem = NSMenuItem()
+    private let setupSudoersItem = NSMenuItem()
+    private let removeSudoersItem = NSMenuItem()
 
     private var state: SleepState = .unknown
     private var battery = BatteryInfo(source: .unknown, percent: nil, status: nil)
@@ -203,9 +204,12 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
         awayWarnItem.title = L.warnOnAway
         loginItem.target = self
         loginItem.action = #selector(toggleLogin)
-        copyCommandItem.title = L.copyInstallCommand
-        copyCommandItem.target = self
-        copyCommandItem.action = #selector(copyInstallCommand)
+        setupSudoersItem.title = L.setupSudoers
+        setupSudoersItem.target = self
+        setupSudoersItem.action = #selector(setUpSudoers)
+        removeSudoersItem.title = L.removeSudoers
+        removeSudoersItem.target = self
+        removeSudoersItem.action = #selector(removeSudoers)
 
         let quitNote = InfoLine()
         quitNote.set(L.quitNote, color: .secondaryLabelColor, size: 12)
@@ -213,7 +217,7 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
 
         for i in [stateLine, toggleItem, .separator(),
                   powerLine, warningLine, autoOffItem, lastAutoOffLine, awayWarnItem, .separator(),
-                  loginItem, sudoersLine, copyCommandItem, .separator(),
+                  loginItem, sudoersLine, setupSudoersItem, removeSudoersItem, .separator(),
                   quitNote, quit] {
             menu.addItem(i)
         }
@@ -280,7 +284,8 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
 
         let installed = Power.sudoersInstalled
         sudoersLine.set(installed ? L.sudoersInstalled : L.sudoersMissing, color: .secondaryLabelColor, size: 12)
-        copyCommandItem.isHidden = installed
+        setupSudoersItem.isHidden = installed
+        removeSudoersItem.isHidden = !installed
     }
 
     // Login-item status is an XPC round trip to the Background Task Management
@@ -348,10 +353,40 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
         renderLoginItem()
     }
 
-    @objc private func copyInstallCommand() {
-        let pb = NSPasteboard.general
-        pb.clearContents()
-        pb.setString(Power.installCommand(appPath: Bundle.main.bundlePath), forType: .string)
+    /// One admin password prompt, then toggling (and the low-battery auto turn-off) never asks again.
+    @objc private func setUpSudoers() {
+        do {
+            try Power.installSudoersWithAdminPrompt()
+        } catch .cancelled {
+            return
+        } catch {
+            guard case .failed(let detail) = error else { return }
+            alert(L.setupFailedTitle, detail)
+            render()
+            return
+        }
+        render()
+        alert(L.setupDoneTitle, Power.sudoersWorks ? L.setupDoneBody : L.setupUnverifiedBody)
+    }
+
+    @objc private func removeSudoers() {
+        do {
+            try Power.removeSudoersWithAdminPrompt()
+        } catch .cancelled {
+            return
+        } catch {
+            guard case .failed(let detail) = error else { return }
+            alert(L.removeFailedTitle, detail)
+        }
+        render()
+    }
+
+    private func alert(_ title: String, _ body: String) {
+        NSApp.activate(ignoringOtherApps: true)   // a menu bar app's alert would otherwise open behind other windows
+        let a = NSAlert()
+        a.messageText = title
+        a.informativeText = body
+        a.runModal()
     }
 
     // MARK: Low-battery safety
@@ -398,8 +433,16 @@ final class InfoLine: NSMenuItem {
     private var label: NSTextField!
     private var host: NSView!
 
+    // NSMenuItem's init isn't main-actor isolated, so neither is this one: the label view is built
+    // on the first set(_:), which is (the menu is only touched on the main thread).
     init() {
         super.init(title: "", action: nil, keyEquivalent: "")
+    }
+
+    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    private func buildIfNeeded() {
+        guard label == nil else { return }
         label = NSTextField(labelWithString: "")
         host = NSView()
         label.translatesAutoresizingMaskIntoConstraints = false
@@ -413,9 +456,8 @@ final class InfoLine: NSMenuItem {
         view = host
     }
 
-    required init(coder: NSCoder) { fatalError("init(coder:) is not used") }
-
     func set(_ text: String, color: NSColor, weight: NSFont.Weight = .regular, size: CGFloat = 13) {
+        buildIfNeeded()
         title = text   // keeps the item accessible / searchable
         label.stringValue = text
         label.font = .systemFont(ofSize: size, weight: weight)
