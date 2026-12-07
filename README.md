@@ -25,7 +25,8 @@ A tiny native macOS menu bar app that keeps a MacBook running **with the lid clo
 - It shows the **real system state**: it re-reads the `SleepDisabled` line of `pmset -g` every 3 s, on wake, and whenever the menu opens (no line = OFF). Changes made in Terminal show up right away.
 - Menu: current state, Turn On / Turn Off, power source and battery % (`pmset -g batt`), a **red "On battery — don't put it in a bag" warning while ON on battery**, auto turn-off below 20% (on by default), the lock / screen-off warning (on by default), Open at Login, whether the password-free rule is installed, Quit.
 - **Low-battery safety** (on by default): when ON, on battery and below 20%, it turns itself OFF and posts a notification; the menu remembers "Last auto turn-off: time (battery %)". Unattended, it only uses the password-free rule and **never shows a password prompt**.
-- **"Still ON" warning** (on by default, menu: "Warn me if I lock or the screen turns off while ON"): when the screen locks (⌃⌘Q, Apple menu › Lock Screen, Touch ID / power key) or the display goes dark (closing the lid, Apple menu › Sleep, the sleep key, idle display sleep) **while it is ON**, it plays a sound and posts a notification "Lid awake is still ON — don't put it in a bag. Turn it off?" with a **Turn Off** button. One warning per lock; a new one replaces the old one. The sound is the part you notice when the lid is already closing.
+- **"Still ON" warning** (on by default, menu: "Warn me if I lock or the screen turns off while ON"): when the screen locks (⌃⌘Q, Apple menu › Lock Screen, Touch ID / power key) or the display goes dark (closing the lid, Apple menu › Sleep, the sleep key, idle display sleep) **while it is ON**, a voice says **"The laptop will stay awake."** and it posts a notification "Lid awake is still ON — don't put it in a bag. Turn it off?" with a **Turn Off** button. One warning per lock; a new one replaces the old one. The voice is the part you notice when the lid is already closing; it plays on the lock screen and with the display off, and it works even if notifications are turned off.
+- **Which voice**: the sentence is spoken by macOS at that moment (no recording ships with the app). It uses the best US English voice installed: Premium, then Enhanced, then the standard one (Samantha on a fresh Mac), skipping novelty voices. For a more natural voice, download e.g. **Ava (Premium)** or **Zoe (Premium)** in System Settings › Accessibility › Spoken Content › System Voice › Manage Voices; the app picks it up the next time it speaks, no restart needed. The volume is the Mac's output volume.
 - **Quitting the app does not change the setting** — if it was ON it stays ON, so the menu bar and the system never disagree. Turn it off first if you want it off.
 - Language follows the system (Chinese if your first preferred language is Chinese, otherwise English).
 
@@ -58,7 +59,7 @@ Remove the rule: `sh /Applications/LidAwake.app/Contents/Resources/install-sudoe
 
 - **No app can stop or delay a lock.** ⌃⌘Q, the Lock Screen menu item, the Touch ID / power key and hot corners lock the screen first; apps only hear "the screen is locked" afterwards. The only way to catch ⌃⌘Q earlier would be a system-wide keyboard tap with Accessibility permission, and it would still miss every other way to lock. Not worth it.
 - **No app can ask "are you sure?" before you sleep the Mac.** While ON (`disablesleep 1`) the Mac doesn't sleep at all: closing the lid, the sleep key and Apple menu › Sleep only turn the display off, and macOS just reports "screens did sleep". Even with sleep allowed, apps can only delay a *user* sleep briefly, never cancel or prompt.
-- So the warning is a **sound + notification at the moment of lock / display off**. To get the most out of it, in System Settings › Notifications › LidAwake: set the style to **Alerts** (stays on screen until you click it, also after unlocking) and **Show previews: Always** (otherwise the lock screen shows only "LidAwake" without the text). The Turn Off button may ask you to unlock first.
+- So the warning is a **spoken sentence + notification at the moment of lock / display off**. To get the most out of it, in System Settings › Notifications › LidAwake: turn on **Allow notifications**, set the style to **Alerts** (called **Persistent** on macOS 26; stays on screen until you click it, also after unlocking) and **Show previews: Always** (otherwise the lock screen shows only "LidAwake" without the text). The Turn Off button may ask you to unlock first.
 
 ### Tips
 
@@ -79,7 +80,8 @@ Remove the rule: `sh /Applications/LidAwake.app/Contents/Resources/install-sudoe
 - 显示的是**系统真实状态**：每 3 秒、唤醒时、每次打开菜单时都重新读 `pmset -g` 里的 `SleepDisabled` 行（没有这一行 = 关）。在终端里改了也会立刻反映出来。
 - 菜单里有：当前状态、开启 / 关闭、电源和电量（`pmset -g batt`）、**开着且在用电池时的红字警告「别把它放进包里」**、电量低于 20% 自动关闭（默认开）、锁屏 / 熄屏提醒（默认开）、登录时打开、免密规则是否已安装、退出。
 - **低电量保护**（默认开）：开着、用电池、电量低于 20% 时自动关掉，并发系统通知；菜单里会记下「上次自动关闭：时间（电量）」。无人值守时它只用免密规则，**绝不弹密码框**。
-- **「还开着」提醒**（默认开，菜单：「开着时锁屏或熄屏就提醒我」）：**开着的时候**锁屏（⌃⌘Q、苹果菜单 › 锁定屏幕、Touch ID / 电源键）或屏幕熄灭（合盖、苹果菜单 › 睡眠、睡眠键、闲置熄屏），它会响一声，并发一条通知「合盖不睡还开着——别放进包里。要关掉吗？」，带一个**「关闭合盖不睡」**按钮。每次锁屏只提醒一次，新的会替换旧的。合盖那一下能注意到的是这声提示音。
+- **「还开着」提醒**（默认开，菜单：「开着时锁屏或熄屏就提醒我」）：**开着的时候**锁屏（⌃⌘Q、苹果菜单 › 锁定屏幕、Touch ID / 电源键）或屏幕熄灭（合盖、苹果菜单 › 睡眠、睡眠键、闲置熄屏），会有语音说 **"The laptop will stay awake."**，并发一条通知「合盖不睡还开着——别放进包里。要关掉吗？」，带一个**「关闭合盖不睡」**按钮。每次锁屏只提醒一次，新的会替换旧的。合盖那一下能注意到的是这句语音；锁屏和熄屏时都会播，就算关了通知也会播。
+- **用哪个声音**：这句话是 macOS 当场念的（App 里不带录音文件）。它挑本机装好的最好的美式英语声音：先 Premium，再 Enhanced，再标准声音（新 Mac 上是 Samantha），不用搞怪声音。想要更自然的声音，到「系统设置 › 辅助功能 › 朗读内容 › 系统声音 › 管理声音」下载比如 **Ava（Premium）** 或 **Zoe（Premium）**，下次播报就会自动用上，不用重启 App。音量就是 Mac 的输出音量。
 - **退出 App 不会改变设置**——开着就还是开着。这样菜单栏和系统状态永远一致；想关就先点「关闭合盖不睡」再退出。
 - 语言跟随系统（系统首选语言是中文就显示中文，否则英文）。
 
@@ -112,7 +114,7 @@ Remove the rule: `sh /Applications/LidAwake.app/Contents/Resources/install-sudoe
 
 - **任何 App 都拦不住锁屏，也不能让它晚一点。** ⌃⌘Q、「锁定屏幕」菜单、Touch ID / 电源键、触发角都是先锁屏，App 事后才收到「屏幕已锁定」。想提前截住 ⌃⌘Q 只能装一个需要「辅助功能」权限的全局键盘监听，而且其它锁屏方式还是拦不住，不值得。
 - **任何 App 都不能在你让 Mac 睡眠之前弹「确定吗？」。** 开着时（`disablesleep 1`）Mac 根本不睡：合盖、睡眠键、苹果菜单 › 睡眠都只是关掉屏幕，系统只通知「屏幕已熄灭」。即使允许睡眠，App 对用户主动的睡眠也只能拖延几秒，不能取消、不能弹框。
-- 所以提醒是**锁屏 / 熄屏那一刻的提示音 + 通知**。想效果最好，去「系统设置 › 通知 › LidAwake」：样式选**提醒（Alerts）**（不点掉就一直在，解锁后也还在），**显示预览选「始终」**（否则锁屏上只显示「LidAwake」，看不到内容）。点「关闭合盖不睡」按钮时可能要先解锁。
+- 所以提醒是**锁屏 / 熄屏那一刻的一句语音 + 通知**。想效果最好，去「系统设置 › 通知 › LidAwake」：打开**允许通知**，样式选**提醒（Alerts，macOS 26 上叫 Persistent）**（不点掉就一直在，解锁后也还在），**显示预览选「始终」**（否则锁屏上只显示「LidAwake」，看不到内容）。点「关闭合盖不睡」按钮时可能要先解锁。
 
 ### 小提示
 
@@ -127,7 +129,7 @@ Remove the rule: `sh /Applications/LidAwake.app/Contents/Resources/install-sudoe
 
 ```sh
 sh scripts/build.sh   # -> build/LidAwake.app (ad-hoc signed)
-sh scripts/test.sh    # unit tests: pmset parsing (ON / OFF / missing line / garbage), low-battery rule, lock-warning rule
+sh scripts/test.sh    # unit tests: pmset parsing (ON / OFF / missing line / garbage), low-battery rule, lock-warning rule, voice choice
 ```
 
 - `Sources/LidAwakeCore` — pure parsing of `pmset -g` / `pmset -g batt`, the low-battery rule and the once-per-lock warning rule (unit-tested, no AppKit).
