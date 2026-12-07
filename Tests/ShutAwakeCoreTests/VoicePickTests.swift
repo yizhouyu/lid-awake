@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import ShutAwakeCore
 
@@ -32,5 +33,15 @@ private func v(_ name: String, _ lang: String = "en-US", q: Int = 1, novelty: Bo
 
     @Test func nilWhenNoEnglish() {
         #expect(VoicePick.best(from: [v("Thomas", "fr-FR"), v("Zarvox", novelty: true)]) == nil)
+    }
+}
+
+@Suite struct SpokenWarningTests {
+    @Test func keepsTheQuotedLineButDoesNotEndOnIt() {
+        let t = SpokenWarning.text
+        #expect(t.hasPrefix("The laptop will stay awake."))
+        // Ending on "awake" lets a clipped final /k/ turn it into "away".
+        #expect(!t.trimmingCharacters(in: .punctuationCharacters).lowercased().hasSuffix("awake"))
+        #expect(SpokenWarning.rate > 0.35 && SpokenWarning.rate < 0.5)
     }
 }

@@ -36,3 +36,14 @@ public enum VoicePick {
             ?? pick(usable.filter { $0.language.hasPrefix("en") })
     }
 }
+
+/// What the "still ON" warning says, and how fast.
+public enum SpokenWarning {
+    /// Must not end on "awake": its final /k/ is a faint burst at the very end of the audio, and
+    /// when the tail is clipped or muffled (lid closing over the speakers, audio winding down as
+    /// the display sleeps) "stay awake" is heard as "stay away". A second sentence after it means
+    /// anything lost at the end falls on that sentence, not on the key word.
+    public static let text = "The laptop will stay awake. ShutAwake is still on."
+    /// A little slower than AVSpeechUtteranceDefaultSpeechRate (0.5) so the words stay distinct.
+    public static let rate: Float = 0.45
+}
