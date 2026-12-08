@@ -84,6 +84,25 @@ enum L {
         t("ShutAwake 要移除免密规则（/etc/sudoers.d/shut-awake）。之后每次切换都会要密码。",
           "ShutAwake wants to remove its password-free rule (/etc/sudoers.d/shut-awake). Toggling will ask for your password again.")
     }
+    // First password toggle: offer the one-time setup before the admin prompt.
+    static var offerTitle: String { t("以后开关不再要密码？", "Stop asking for your password?") }
+    static var offerBody: String {
+        t("输一次密码，以后 ShutAwake 开 / 关都不用再输。它只允许这两条 pmset 命令（pmset -a disablesleep 0 和 1）。\n\n设置好后，低电量自动关闭也才能用。",
+          "Enter your password once so ShutAwake can turn on and off without asking again. It only allows these two pmset commands (pmset -a disablesleep 0 and 1).\n\nIt also lets the low-battery auto turn-off work.")
+    }
+    static var offerSetUp: String { t("设置（推荐）", "Set up (recommended)") }
+    static var offerJustOnce: String { t("只这一次", "Just this once") }
+    static func setAndInstallPrompt(on: Bool) -> String {
+        on ? t("ShutAwake 要开启「合盖不睡」，并安装免密规则（/etc/sudoers.d/shut-awake），以后开关不再要密码。规则只允许 pmset -a disablesleep 0 和 1。",
+               "ShutAwake wants to turn ON and install its password-free rule (/etc/sudoers.d/shut-awake), so it won't ask again. The rule allows only pmset -a disablesleep 0 and 1.")
+           : t("ShutAwake 要关闭「合盖不睡」，并安装免密规则（/etc/sudoers.d/shut-awake），以后开关不再要密码。规则只允许 pmset -a disablesleep 0 和 1。",
+               "ShutAwake wants to turn OFF and install its password-free rule (/etc/sudoers.d/shut-awake), so it won't ask again. The rule allows only pmset -a disablesleep 0 and 1.")
+    }
+
+    // Menu, while the rule is missing.
+    static var setupNudge: String { t("⚠️ 每次开关都要输密码 — 设置一次就好…", "⚠️ Asks for your password each time — Set up once…") }
+    static var setupNudgeNote: String { t("不设置的话，低电量自动关闭也用不了", "Without it, the low-battery auto turn-off can't work") }
+
     static var setupDoneTitle: String { t("免密切换已设置好", "Password-free toggle is set up") }
     static var setupDoneBody: String {
         t("以后开 / 关都不会再要密码，电量低时也能自动关闭。\n\n规则只允许 /usr/bin/pmset -a disablesleep 0 和 1。想移除就在菜单里点「移除免密切换…」。",

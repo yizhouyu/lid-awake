@@ -63,7 +63,7 @@ enum Power {
     /// The command is a fixed literal — nothing user-controlled is interpolated.
     @MainActor
     static func setWithAdminPrompt(_ on: Bool) throws(SetError) {
-        try runWithAdminPrompt("\(pmset) -a disablesleep \(on ? "1" : "0")", prompt: L.adminPrompt(on: on))
+        try runWithAdminPrompt(Sudoers.setCommand(on: on), prompt: L.adminPrompt(on: on))
     }
 
     /// Installs the password-free rule through the admin password dialog (asks once).
@@ -73,6 +73,16 @@ enum Power {
             throw .failed(L.unsafeUserName(NSUserName()))
         }
         try runWithAdminPrompt(script, prompt: L.setupPrompt)
+    }
+
+    /// The first toggle's "Set up" choice: turns on/off and installs the rule with ONE admin password dialog.
+    /// Throws `.failed` if the rule could not be installed; the toggle itself runs first, so re-read pmset.
+    @MainActor
+    static func setAndInstallSudoersWithAdminPrompt(_ on: Bool) throws(SetError) {
+        guard let script = Sudoers.setAndInstallScript(user: NSUserName(), on: on) else {
+            throw .failed(L.unsafeUserName(NSUserName()))
+        }
+        try runWithAdminPrompt(script, prompt: L.setAndInstallPrompt(on: on))
     }
 
     /// Removes the password-free rule through the admin password dialog.

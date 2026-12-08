@@ -10,8 +10,10 @@ ShutAwake — first open
    "“ShutAwake” was blocked…" — click Open Anyway, confirm with your
    password or Touch ID, and click Open Anyway again if macOS asks.
    (The button shows up for about an hour after step 2.)
-4. A moon appears in the menu bar. Click it and choose
-   "Set up password-free toggle…" (asks for your password once).
+4. A moon appears in the menu bar. Click it and choose Turn On.
+   The first time, choose "Set up (recommended)": one password, and
+   it never asks again. (Asks every time? Menu › "Set up password-free
+   toggle…".)
 
 Source code and help: https://github.com/yizhouyu/shut-awake
 
@@ -27,6 +29,8 @@ ShutAwake 首次打开
 3. 打开「系统设置 › 隐私与安全性」，往下拉到「安全性」：
    有一行说 ShutAwake 已被阻止——点「仍要打开」，用密码或触控 ID 确认，
    如果再弹一次就再点「仍要打开」。（第 2 步之后大约一小时内才有这个按钮。）
-4. 菜单栏出现一个月亮。点它，选「设置免密切换…」（只要输一次密码）。
+4. 菜单栏出现一个月亮。点它，选「开启合盖不睡」。第一次会提示免密设置，
+   选「设置（推荐）」：输一次密码，以后不再问。
+   （每次都要密码？菜单 › 「设置免密切换…」。）
 
 源码和说明：https://github.com/yizhouyu/shut-awake
