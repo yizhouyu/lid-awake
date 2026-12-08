@@ -10,6 +10,8 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
 
     private let stateLine = InfoLine()
     private let toggleItem = NSMenuItem()
+    private let setupNudgeItem = NSMenuItem()   // "⚠️ Asks for your password each time — Set up once…"
+    private let setupNudgeNote = InfoLine()
     private let powerLine = InfoLine()
     private let warningLine = InfoLine()
     private let autoOffItem = NSMenuItem()
@@ -34,6 +36,8 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
     private let lastAutoOffKey = "lastAutoOff"            // "HH:mm|percent"
     private let notifAskedKey = "notificationsRequested"
     private let awayWarnKey = "warnOnLockWhileOn"
+    private let offerDeclinesKey = "setupOfferDeclines"
+    private let offerTogglesKey = "setupOfferPasswordToggles"
 
     // The "still ON" warning shown when the screen locks or the display sleeps.
     nonisolated private static let awayNotificationID = "away-warning"
@@ -44,6 +48,15 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
     private var autoOffEnabled: Bool {
         get { defaults.object(forKey: autoOffKey) as? Bool ?? true }   // default ON
         set { defaults.set(newValue, forKey: autoOffKey) }
+    }
+
+    /// When to offer the one-time setup on a password toggle (see SetupOffer).
+    private var setupOffer: SetupOffer {
+        get { SetupOffer(declines: defaults.integer(forKey: offerDeclinesKey), passwordToggles: defaults.integer(forKey: offerTogglesKey)) }
+        set {
+            defaults.set(newValue.declines, forKey: offerDeclinesKey)
+            defaults.set(newValue.passwordToggles, forKey: offerTogglesKey)
+        }
     }
 
     private var awayWarnEnabled: Bool {
@@ -206,6 +219,10 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
         awayWarnItem.title = L.warnOnAway
         loginItem.target = self
         loginItem.action = #selector(toggleLogin)
+        setupNudgeItem.title = L.setupNudge
+        setupNudgeItem.target = self
+        setupNudgeItem.action = #selector(setUpSudoers)
+        setupNudgeNote.set(L.setupNudgeNote, color: .secondaryLabelColor, size: 12)
         setupSudoersItem.title = L.setupSudoers
         setupSudoersItem.target = self
         setupSudoersItem.action = #selector(setUpSudoers)
@@ -217,7 +234,7 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
         quitNote.set(L.quitNote, color: .secondaryLabelColor, size: 12)
         let quit = NSMenuItem(title: L.quit, action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
-        for i in [stateLine, toggleItem, .separator(),
+        for i in [stateLine, toggleItem, setupNudgeItem, setupNudgeNote, .separator(),
                   powerLine, warningLine, autoOffItem, lastAutoOffLine, awayWarnItem, .separator(),
                   loginItem, sudoersLine, setupSudoersItem, removeSudoersItem, .separator(),
                   quitNote, quit] {
@@ -287,6 +304,8 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
         let installed = Power.sudoersInstalled
         sudoersLine.set(installed ? L.sudoersInstalled : L.sudoersMissing, color: .secondaryLabelColor, size: 12)
         setupSudoersItem.isHidden = installed
+        setupNudgeItem.isHidden = installed
+        setupNudgeNote.isHidden = installed
         removeSudoersItem.isHidden = !installed
     }
 
@@ -308,24 +327,64 @@ final class StatusController: NSObject, NSMenuDelegate, UNUserNotificationCenter
     }
 
     /// Changes the setting on an explicit user action (menu click or the warning's button):
-    /// password-free rule first, then the admin password dialog.
+    /// password-free rule first, then the admin password dialog. While the rule is missing, a toggle
+    /// first offers the one-time setup ("Set up" does both with one password prompt).
     private func set(on wantOn: Bool) {
         if wantOn { requestNotificationPermissionOnce() }   // owner is present now; never ask unattended
         if !Power.setWithoutPrompt(wantOn) {
-            do {
-                try Power.setWithAdminPrompt(wantOn)
-            } catch .cancelled {
-                // user cancelled — nothing changed
-            } catch {
-                guard case .failed(let detail) = error else { return }
-                let a = NSAlert()
-                a.messageText = L.toggleFailedTitle
-                a.informativeText = L.toggleFailedBody(detail)
-                a.runModal()
+            let missing = !Power.sudoersInstalled
+            if missing && Sudoers.isSafeUserName(NSUserName()) && setupOffer.shouldOffer(ruleInstalled: false) {
+                if askToSetUp() {
+                    setAndInstall(wantOn)
+                    lastAutoOffAttempt = nil
+                    refresh()
+                    return
+                }
+                setupOffer.declined()
             }
+            if setWithPassword(wantOn) && missing { setupOffer.toggledWithPassword() }
         }
         lastAutoOffAttempt = nil
         refresh()
+    }
+
+    /// The admin password dialog for this one toggle. True unless cancelled or failed.
+    private func setWithPassword(_ wantOn: Bool) -> Bool {
+        do {
+            try Power.setWithAdminPrompt(wantOn)
+            return true
+        } catch .cancelled {
+            return false   // user cancelled — nothing changed
+        } catch {
+            if case .failed(let detail) = error { alert(L.toggleFailedTitle, L.toggleFailedBody(detail)) }
+            return false
+        }
+    }
+
+    /// "Enter your password once so ShutAwake can turn on and off without asking again…"
+    /// True = "Set up (recommended)", false = "Just this once".
+    private func askToSetUp() -> Bool {
+        NSApp.activate(ignoringOtherApps: true)
+        let a = NSAlert()
+        a.messageText = L.offerTitle
+        a.informativeText = L.offerBody
+        a.addButton(withTitle: L.offerSetUp)                           // default (Return)
+        a.addButton(withTitle: L.offerJustOnce).keyEquivalent = "\u{1b}" // Esc
+        return a.runModal() == .alertFirstButtonReturn
+    }
+
+    /// Toggle + install the rule in one root script: one password prompt.
+    private func setAndInstall(_ wantOn: Bool) {
+        do {
+            try Power.setAndInstallSudoersWithAdminPrompt(wantOn)
+        } catch .cancelled {
+            return   // nothing changed; the next toggle offers again
+        } catch {
+            // The toggle runs first, so it may have happened anyway; the menu bar shows the real state.
+            if case .failed(let detail) = error { alert(L.setupFailedTitle, detail) }
+            return
+        }
+        if !Power.sudoersWorks { alert(L.setupDoneTitle, L.setupUnverifiedBody) }
     }
 
     @objc private func toggleAutoOff() {
